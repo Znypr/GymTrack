@@ -347,7 +347,7 @@ private fun SetItem(
                 // #308: history pill on the empty open set row. Remembered per block content, so
                 // keypad presses never recompute it; nothing shows while a hint is open.
                 val showGhost = mode == KeypadMode.LIVE && entry.isBlank() && keypadGuard == null
-                val blockTexts = (info.exerciseIndex until index).map { state.lines[it].text.value.text }
+                val blockTexts = if (showGhost) (info.exerciseIndex until index).map { state.lines[it].text.value.text } else emptyList()
                 val ghost = remember(showGhost, blockTexts, state.suggestionHistory, state.lines[index].id) {
                     if (showGhost) state.ghostSuggestion(index) else null
                 }
@@ -387,6 +387,7 @@ private fun SetItem(
                 SetRow(
                     display = display,
                     absoluteTime = absolute,
+                    measured = state.timing(row.id),
                     testTag = inputTag,
                     onTap = { state.openKeypad(row.id) },
                     onDelete = { onDeleteSet(state.indexOfRow(row.id)) },

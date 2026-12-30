@@ -18,6 +18,8 @@ import com.example.gymtrack.core.util.formatElapsedMinutesSeconds
 import com.example.gymtrack.core.util.formatSecondsToMinutesSeconds
 import com.example.gymtrack.core.util.parseDurationSeconds
 import com.example.gymtrack.core.util.parseNoteText
+import com.example.gymtrack.core.util.parseNoteRowMetadata
+import com.example.gymtrack.core.util.SetTiming
 import com.example.gymtrack.feature.editor.guardrail.GuardrailBlock
 import com.example.gymtrack.feature.editor.guardrail.GuardrailFix
 import com.example.gymtrack.feature.editor.guardrail.GuardrailHint
@@ -137,6 +139,40 @@ class NoteEditorState internal constructor(
      */
     val noteTimestamp: Long = initialNote?.timestamp ?: clock()
     private var lastEnter: Long = noteTimestamp
+    private val timings = mutableStateMapOf<Long, SetTiming>()
+    internal fun timing(rowId: Long) = timings[rowId]
+    internal var lastSetEnd by mutableStateOf<Long?>(null)
+        private set
+    internal val pendingTiming: SetTiming?
+        get() = lines.lastOrNull()?.takeUnless { it.id in committedRowIds }?.let { timings[it.id] }
+    internal val canTimeSet: Boolean get() = keypadMode == KeypadMode.LIVE &&
+        keypadRowId == lines.lastOrNull()?.id && keypadRowId != null && !isMainRow(lines.lastIndex)
+
+    internal fun toggleSetClock() {
+        if (finishing || !canTimeSet) return
+        val row = lines.last()
+        val current = pendingTiming
+        val now = clock()
+        if (current == null) {
+            timings[row.id] = SetTiming(now, null, lastSetEnd?.let { (now - it).coerceAtLeast(0L) })
+        } else if (current.endMillis == null) {
+            timings[row.id] = current.copy(endMillis = maxOf(now, current.startMillis))
+            if (row.text.value.text.isNotBlank()) {
+                onKeypadNext()
+                return
+            }
+        } else return
+        markDirty()
+        saveNote(isLastNote = false, exit = false)
+    }
+
+    internal fun cancelSetClock() {
+        if (pendingTiming == null || finishing) return
+        timings.remove(lines.last().id)
+        markDirty()
+        saveNote(isLastNote = false, exit = false)
+    }
+
     private var editRevision = 0L
     private var finishing = false
 
@@ -231,7 +267,7 @@ class NoteEditorState internal constructor(
         if (earlierRows.any { lines[it].id in guardHints }) return null
         val defaultUnit = if (settings.defaultWeightUnit == com.example.gymtrack.core.data.WeightUnit.LB) LoadUnit.LB else LoadUnit.KG
         val texts = earlierRows.map { lines[it].text.value.text }
-        val today = texts.mapIndexed { i, text -> todaySet(setRowDisplay(text, texts.take(i), settings.defaultWeightUnit), defaultUnit) }
+        val today = texts.mapIndexed { i, text -> todaySet(setRowDisplay(text, texts.subList(0, i), settings.defaultWeightUnit), defaultUnit) }
         val usualRest = runCatching { guardrails.usualRestSeconds(name, lines[ex].flag.value) }.getOrNull()
         return SuggestionEngine.suggest(sessions, today, trainingGoal, ExerciseKind.guess(name), usualRest)
             .takeIf { it.next != null }
@@ -281,9 +317,66 @@ class NoteEditorState internal constructor(
         cleanLists()
         lines.forEachIndexed { index, row -> if (timestamps[index].isNotBlank()) committedRowIds += row.id }
         if (initialNote != null) {
-            val lastIndex = parsed.second.indexOfLast(String::isNotBlank)
-            val lastSeconds = if (lastIndex >= 0) parseDurationSeconds(parsed.second[lastIndex]).toLong() else 0L
-            lastEnter = noteTimestamp + lastSeconds * 1_000L
+            parseNoteRowMetadata(initialNote.rowMetadata).forEachIndexed { index, meta ->
+                val row = lines.getOrNull(index) ?: return@forEachIndexed
+                meta.timing?.let { timings[row.id] = it }
+            }
+            restoreIntervalAnchor()
+        }
+    }
+
+    // A later set can be inserted above older rows. A prefilled title can have a
+    // provisional timestamp from autosave. Neither row order nor the title is a set clock.
+    private fun restoreIntervalAnchor() {
+        val now = clock()
+        lastSetEnd = lines.indices.asSequence()
+            .filter { !isMainRow(it) && lines[it].id in committedRowIds && lines[it].text.value.text.isNotBlank() }
+            .mapNotNull { i ->
+                timings[lines[i].id]?.endMillis ?: timestamps[i].takeIf(String::isNotBlank)?.let {
+                    noteTimestamp + parseDurationSeconds(it) * 1_000L
+                }
+            }.maxOrNull()?.coerceAtMost(now)
+        val fallback = timestamps.firstOrNull()?.let(::parseDurationSeconds) ?: 0
+        lastEnter = lastSetEnd ?: (noteTimestamp + fallback * 1_000L).coerceAtMost(now)
+    }
+
+    internal val canChooseMovement: Boolean
+        get() = !finishing && pendingTiming == null && keypadMode == KeypadMode.LIVE && !isActiveSetDraft(lines.lastIndex) &&
+            (lines.last().text.value.text.isBlank() || lines.last().id in committedRowIds)
+
+    /** Replace only the unused final exercise or append a new block. Never retitle a logged set. */
+    internal fun chooseMovement(name: String): Boolean {
+        if (!canChooseMovement || name.isBlank() || name.any { it == '\n' || it == '\r' }) return false
+        val last = lines.lastIndex
+        val ex = exerciseIndexOf(last)
+        val unused = last == ex + 1 && lines[last].text.value.text.isBlank()
+        val title = when {
+            unused -> ex
+            isMainRow(last) && lines[last].text.value.text.isBlank() -> last
+            else -> {
+                if (lines[last].text.value.text.isNotBlank()) addLine(NoteRow(nextId++, mutableStateOf(TextFieldValue())))
+                addLine(NoteRow(nextId++, mutableStateOf(TextFieldValue())))
+                cleanLists()
+                lines.lastIndex
+            }
+        }
+        pendingExerciseFocusRowId = null
+        releaseFocusTick++
+        markDirty()
+        lines[title].text.value = TextFieldValue(name)
+        commitRow(title, name)
+        return true
+    }
+
+    internal fun guideBlocks(): List<Pair<String, List<String>>> = buildList {
+        var rows = mutableListOf<String>()
+        lines.forEachIndexed { index, row ->
+            if (isMainRow(index)) {
+                rows = mutableListOf()
+                add(row.text.value.text.trim() to rows)
+            } else if (row.id in committedRowIds && row.text.value.text.isNotBlank()) {
+                rows.add(row.text.value.text)
+            }
         }
     }
 
@@ -395,6 +488,7 @@ class NoteEditorState internal constructor(
         when (keypadMode) {
             KeypadMode.LIVE -> {
                 val current = lines[index].text.value.text
+                if (current.isBlank() && pendingTiming != null) return
                 onTextChange(index, TextFieldValue(current + "\n", TextRange(current.length + 1)))
             }
             KeypadMode.EDIT -> {
@@ -458,9 +552,10 @@ class NoteEditorState internal constructor(
     private fun insertCommittedSet(afterIndex: Int, entry: String) {
         markDirty()
         val now = clock()
-        val restSeconds = ((now - lastEnter) / 1_000L).toInt()
-        val text = "      $entry (${formatSecondsToMinutesSeconds((now - lastEnter) / 1_000L)})"
+        val restSeconds = ((now - lastEnter).coerceAtLeast(0L) / 1_000L).toInt()
+        val text = "      $entry (${formatSecondsToMinutesSeconds((now - lastEnter).coerceAtLeast(0L) / 1_000L)})"
         lastEnter = now
+        lastSetEnd = now
         val flag = lines[exerciseIndexOf(afterIndex)].flag.value
         val newRow = NoteRow(nextId++, mutableStateOf(TextFieldValue(text, TextRange(text.length))), mutableStateOf(flag))
         val at = afterIndex + 1
@@ -490,6 +585,7 @@ class NoteEditorState internal constructor(
         lines.removeAt(index)
         timestamps.removeAt(index)
         flags.removeAt(index)
+        restoreIntervalAnchor()
         saveNote(isLastNote = false, exit = false)
         return deleted
     }
@@ -502,6 +598,7 @@ class NoteEditorState internal constructor(
         timestamps.add(at, deleted.timestamp)
         flags.add(at, deleted.flag)
         if (deleted.wasCommitted) committedRowIds += deleted.row.id
+        restoreIntervalAnchor()
         saveNote(isLastNote = false, exit = false)
     }
 
@@ -622,21 +719,26 @@ class NoteEditorState internal constructor(
         // A committed row's times are history: re-Enter never restamps them or adds another
         // relative time (#327).
         val committed = row.id in committedRowIds
-        val now = clock()
+        val timed = timings[row.id]?.takeIf { !committed && !isMain && content.isNotBlank() }
+        val now = timed?.endMillis ?: clock().coerceAtLeast(timed?.startMillis ?: noteTimestamp)
+        if (timed != null) timings[row.id] = timed.copy(endMillis = now)
+        val interval = timed?.restMillis ?: (now - lastEnter).coerceAtLeast(0L)
         val formatted = when {
+            timed != null && timed.restMillis == null -> "      $content"
             content.isBlank() -> ""
             committed || isMain || content.trim().matches(RELATIVE_TIME_SUFFIX) -> content
-            else -> "      $content (${formatSecondsToMinutesSeconds((now - lastEnter) / 1_000L)})"
+            else -> "      $content (${formatSecondsToMinutesSeconds(interval / 1_000L)})"
         }
         val newSet = content.isNotBlank() && !committed && !isMain
-        val restSeconds = ((now - lastEnter) / 1_000L).toInt()
+        val restSeconds = (interval / 1_000L).toInt()
         if (content.isNotBlank() && !committed) {
-            lastEnter = now
+            if (!isMain || lastSetEnd == null) lastEnter = now
             timestamps[index] = formatElapsedMinutesSeconds(noteTimestamp, now, settings)
             committedRowIds += row.id
         }
         row.text.value = TextFieldValue(formatted, TextRange(formatted.length))
         if (newSet) {
+            lastSetEnd = now
             checkSet(index, restSeconds)
             noteSetCommit(index)
         }
@@ -760,7 +862,9 @@ class NoteEditorState internal constructor(
         }
         val validTimestamps = range.map { timestamps.getOrElse(it) { "" } }
         val validFlags = range.map { flags.getOrElse(it) { ExerciseFlag.BILATERAL } }
-        val rowMetadata = buildNoteRowMetadata(validTimestamps, validFlags)
+        val rowMetadata = buildNoteRowMetadata(validTimestamps, validFlags, lines.map { row ->
+            timings[row.id]?.takeIf { !finishWorkout || row.id in committedRowIds }
+        })
         val isNew = persistence.currentId == -1L
         val isEmpty = plainContent.isBlank() && persistence.currentTitle.isBlank() && persistence.currentLearnings.isBlank()
         if (isNew && isEmpty) {

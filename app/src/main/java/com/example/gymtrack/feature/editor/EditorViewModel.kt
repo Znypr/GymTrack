@@ -157,6 +157,10 @@ class EditorViewModel(
         }
     }
 
+    internal suspend fun guideContext(): GuideContext = withContext(Dispatchers.IO) {
+        GuideContext(workoutRepo.weeklyMuscleSummary(), workoutRepo.editorMappings())
+    }
+
     private val _suggestionHistory = MutableStateFlow<SuggestionHistory?>(null)
 
     /** Last sessions per exercise for the history pill (#308), from the derived `exercise_recent` index. */

@@ -87,6 +87,20 @@ class WorkoutRepositoryEditedWorkoutTest {
         assertEquals(listOf(82.5f, 82.5f), database.setDao().getAllForBackup().map { it.weight })
     }
 
+    @Test
+    fun assistantRowsFollowFinishEditAndDeleteAndOmitDrafts() = runBlocking<Unit> {
+        val repository = WorkoutRepository(database)
+        val rows = database.canonicalWorkoutDao().observeAssistantRows()
+        repository.saveEditedWorkout(note("40"))
+        assertEquals(0, rows.first().size)
+        repository.saveCompletedWorkout(note("50"))
+        assertEquals(listOf(50.0, 50.0), rows.first().map { it.weight })
+        repository.saveEditedWorkout(note("55"))
+        assertEquals(listOf(55.0, 55.0), rows.first().map { it.weight })
+        repository.deleteWorkout(note("55"))
+        assertEquals(0, rows.first().size)
+    }
+
     private fun note(weight: String) = NoteEntity(
         timestamp = START,
         title = "Push",

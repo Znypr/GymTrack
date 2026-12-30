@@ -9,8 +9,8 @@ This policy covers the Android app **ZnyprFit** (package `app.znypr.gymtrack`, f
 ## Short version
 
 - ZnyprFit works **offline**. It has no account, no ads, no analytics and no tracking.
-- The app has **no internet permission**. It cannot send your data to us or to anyone else.
-- Your workouts stay **on your phone**. We, the developer, never receive them.
+- The app has **no internet permission**. A file provider you select can sync an export online.
+- Workouts are stored locally. You can enable an automatic summary file. We, the developer, do not receive it.
 - Android may back up your data to **your own Google account** (Auto Backup). You can turn this off.
 - You can export backup and CSV files. Those files are yours, and you decide where they go.
 
@@ -64,6 +64,12 @@ In the app's settings you can create a one-file backup (`.gymtrack-backup`) or e
 - They are **not encrypted**. Anyone who gets the file can read it.
 - You choose where to save or send them (for example your phone storage, a cloud drive or a messenger). The privacy terms of that place apply. ZnyprFit does not upload them anywhere by itself.
 - Keep them somewhere safe, and delete copies you no longer need.
+
+### Optional assistant summary
+
+Off by default. In Settings → Data → Assistant summary you can choose a new text file. ZnyprFit refreshes it when the app opens and when completed workout history changes. It includes the latest 90 completed workouts with dates, times, category and exercise names, counts and top sets. It omits free-text notes and backups. Access to this file is stored on this device.
+
+A provider such as Google Drive may upload this file. Anyone you give access to, including a connected assistant, may read it under their own terms. Choose a private folder. Turning the feature off releases write access and stops updates. Delete the file separately with your provider if you no longer want it.
 
 ## 6. Contact by email
 

@@ -61,7 +61,7 @@ data class ExerciseHistory(val sessions: List<HistorySession>) {
         maxes.filter { it <= median * GuardrailThresholds.OUTLIER_FACTOR }.maxOrNull() ?: median
     }
 
-    /** The last weighted set of the newest session, for "(last 80×8)". */
+    /** The last weighted set of the newest session, for "(last 8 × 80)". */
     val lastWeightedSet: HistorySet? by lazy {
         sessions.firstNotNullOfOrNull { s -> s.sets.lastOrNull { !it.isTimed && it.weight > 0 } }
     }
@@ -118,7 +118,7 @@ class SetHistory internal constructor(private val byKey: Map<String, ExerciseHis
         }
 
         /**
-         * The parser keeps one time per exercise, so rests are read from the rows themselves: per
+         * Read rest labels directly to preserve the alignment of incomplete rows. Per
          * exercise block (a name row and the set rows under it, up to a blank row), every set
          * after the first.
          */
@@ -141,12 +141,15 @@ class SetHistory internal constructor(private val byKey: Map<String, ExerciseHis
                 var j = i + 1
                 val rests = mutableListOf<Int>()
                 while (j < lines.size && lines[j].isNotBlank()) {
-                    SET_REST_SUFFIX.find(lines[j])?.let { rests += it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
+                    // Skip the first set by row, even when it has no preceding rest label.
+                    if (j > i + 1) SET_REST_SUFFIX.find(lines[j])?.let {
+                        rests += it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt()
+                    }
                     j++
                 }
-                if (rests.size > 1) {
+                if (rests.isNotEmpty()) {
                     keyCache.getOrPut(name.trim() to flag) { exerciseKey(parser, name, flag, defaultUnit) }?.let { key ->
-                        out.getOrPut(key) { mutableListOf() } += rests.drop(1)
+                        out.getOrPut(key) { mutableListOf() } += rests
                     }
                 }
                 i = j

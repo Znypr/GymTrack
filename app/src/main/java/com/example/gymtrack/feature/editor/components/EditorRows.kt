@@ -333,6 +333,7 @@ internal fun setDisplayText(display: SetRowDisplay, colors: GymTrackColors, note
 internal fun SetRow(
     display: SetRowDisplay,
     absoluteTime: String?,
+    measured: com.example.gymtrack.core.util.SetTiming? = null,
     testTag: String,
     onTap: () -> Unit,
     onDelete: () -> Unit,
@@ -431,7 +432,7 @@ internal fun SetRow(
                         text = display.rest,
                         style = tokens.type.small,
                         color = mutedInk(),
-                        modifier = Modifier.semantics { contentDescription = "rest ${display.rest}" },
+                        modifier = Modifier.semantics { contentDescription = if (measured == null) "interval ${display.rest}" else "rest ${display.rest}" },
                     )
                 }
             }
@@ -445,6 +446,13 @@ internal fun SetRow(
                         text = { Text("Same weight as before: ${display.weight}${display.unit?.let { " $it" }.orEmpty()}", style = tokens.type.body, color = c.inkMuted) },
                         onClick = { menuOpen = false },
                         enabled = false,
+                    )
+                }
+                measured?.workMillis?.let { work ->
+                    val rest = measured.restMillis?.let { "${it / 1000}s" } ?: "—"
+                    DropdownMenuItem(
+                        text = { Text("Set ${work / 1000}s · Rest before $rest", color = c.ink, style = tokens.type.body) },
+                        onClick = { menuOpen = false },
                     )
                 }
                 if (!absoluteTime.isNullOrBlank()) {

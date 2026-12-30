@@ -207,6 +207,8 @@ private fun SettingsMain(
                     onClick = onCreateBackup,
                 )
                 RowDivider(21)
+                AssistantFileSettings()
+                RowDivider(73)
                 NavRow(
                     title = "Restore from backup",
                     subtitle = "Checks the file, then replaces the data on this phone",

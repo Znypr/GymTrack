@@ -23,6 +23,10 @@ data class ParsedSetDTO(
      * time, not the exercise header's); null when the row has none. Rest inference uses it (#306).
      */
     val rowOffsetSeconds: Int? = null,
+    val headerIndex: Int? = null,
+    val headerAbsolute: String? = null,
+    val headerRelative: String? = null,
+    val measuredRestSeconds: Int? = null,
 )
 
 class WorkoutParser {
@@ -46,6 +50,7 @@ class WorkoutParser {
         private val setLineStartRegex = Regex("(?i)^[\\d+]+\\s*x.*")
         private val setLinePrefixRegex = Regex("(?i)^x\\s*[\\d+]+.*")
         private val digitsOnlyLineRegex = Regex("^\\d+$")
+        private val setInterval = Regex("""\(\s*(\d+['’":]\d+(?:''|["”])?)\s*\)""")
         private val relativeTimeRegex = Regex("""\(\s*(\d+['’":]\d+)\s*["”]?\s*\)""")
         private val absoluteTimeRegex = Regex("""(\d+['’":]\d+)""")
         private val whitespaceRegex = Regex("\\s+")
@@ -383,15 +388,14 @@ class WorkoutParser {
         var currentRawExerciseName = "Unknown"
         var currentModifier: String? = null
         var currentBrand: String? = null
+        var headerIndex: Int? = null
         var currentRelTime: String? = null
         var currentAbsTime: String? = null
         var currentWeight = 0f
         var currentWeightUnit = fallbackWeightUnit
 
-        val parsed = parseNoteText(rawText, rowMetadata)
-        val lines = parsed.first
-        val absoluteTimes = parsed.second
-        val flags = parsed.third
+        val metadata = parseNoteRowMetadata(rowMetadata?.takeIf(String::isNotBlank))
+        val (lines, absoluteTimes, flags) = parseNoteTextWithMetadata(rawText, metadata)
 
         for ((index, line) in lines.withIndex()) {
             if (line.isBlank()) continue
@@ -421,6 +425,7 @@ class WorkoutParser {
                 currentWeightUnit = fallbackWeightUnit
 
                 val (rel, abs) = extractTimes(rawMetadataPart)
+                headerIndex = index
                 currentRelTime = rel
                 currentAbsTime = abs
 
@@ -521,8 +526,12 @@ class WorkoutParser {
                             isUnilateral = isUnilateralSet,
                             modifier = currentModifier,
                             brand = currentBrand,
-                            relativeTime = currentRelTime,
-                            absoluteTime = currentAbsTime,
+                            relativeTime = setInterval.find(visibleMetadataPart)?.groupValues?.get(1),
+                            absoluteTime = absoluteTimes.getOrNull(index)?.takeIf(String::isNotBlank),
+                            headerIndex = headerIndex,
+                            headerRelative = currentRelTime,
+                            headerAbsolute = currentAbsTime,
+                            measuredRestSeconds = metadata.getOrNull(index)?.timing?.restMillis?.let { (it / 1000).toInt() },
                             exerciseIdentity = exerciseIdentity,
                             rowOffsetSeconds = absoluteTimes.getOrNull(index)
                                 ?.takeIf(String::isNotBlank)

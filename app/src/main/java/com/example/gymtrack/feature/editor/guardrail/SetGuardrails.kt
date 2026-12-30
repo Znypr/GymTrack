@@ -238,7 +238,7 @@ class SetGuardrails(
     private fun lastLabel(exercise: ExerciseHistory): String {
         val set = exercise.lastWeightedSet ?: return ""
         val unit = if (set.unit.equals(defaultUnit, ignoreCase = true)) "" else " ${set.unit.lowercase(Locale.ROOT)}"
-        return " (last ${formatWeight(set.weight)}$unit×${set.reps})"
+        return " (last ${set.reps} × ${formatWeight(set.weight)}$unit)"
     }
 
     private fun unparsedMessage(reason: ParseDiagnosticReason): String = when (reason) {

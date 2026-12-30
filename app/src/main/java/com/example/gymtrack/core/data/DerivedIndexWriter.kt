@@ -50,24 +50,27 @@ object DerivedIndexWriter {
         offsets: List<Int?>? = null,
         timedRows: List<Boolean>? = null,
         overrides: List<SetType?>? = null,
+        parsed: List<com.example.gymtrack.core.util.ParsedSetDTO>? = null,
     ): List<SetEntity> {
         val results = SetTypeInference.classify(
             rows.mapIndexed { index, row ->
                 SetTypeInput(
-                    blockKey = blockKey(row),
+                    // Row times differ within one exercise. Group by the original header instead.
+                    blockKey = parsed?.getOrNull(index)?.headerIndex ?: blockKey(row),
                     loadKg = loadKg(row.weight, row.weightUnit),
                     reps = row.reps,
-                    isTimed = timedRows?.getOrNull(index) ?: false,
+                    isTimed = timedRows?.getOrNull(index) ?: (parsed?.getOrNull(index)?.durationSeconds != null),
                     offsetSeconds = offsets?.getOrNull(index),
                     override = overrides?.getOrNull(index),
                 )
             },
         )
-        return rows.zip(results) { row, result ->
+        return rows.mapIndexed { index, row ->
+            val result = results[index]
             row.copy(
                 setType = result.type.storageValue,
                 setTypeSource = result.source.storageValue,
-                restSeconds = result.restSeconds,
+                restSeconds = parsed?.getOrNull(index)?.measuredRestSeconds ?: result.restSeconds,
             )
         }
     }

@@ -58,13 +58,13 @@ object HelpContent {
         ),
         FaqEntry(
             "Where is my data? Does it leave my phone?",
-            "Your workouts are stored only on this phone. ZnyprFit has no account, no ads, no analytics and no internet " +
+            "Workouts are stored locally. Optional assistant summaries go to the file you choose. Drive and connected assistants may process that file. ZnyprFit has no account, no ads, no analytics and no internet " +
                 "permission. Android may include the app's data in your own Google backup; you can turn that off.",
         ),
         FaqEntry(
             "How do I delete all my data?",
             "Uninstall ZnyprFit, or clear its storage in Android Settings › Apps › ZnyprFit › Storage. " +
-                "Backup files you exported stay where you saved them.",
+                "Disable summary export first. Delete any exported files separately, including copies in Drive.",
         ),
         FaqEntry(
             "How do I report a problem or suggest something?",

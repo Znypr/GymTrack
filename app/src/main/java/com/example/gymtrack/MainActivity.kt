@@ -19,6 +19,7 @@ import com.example.gymtrack.core.data.transition.CanonicalImportRunner
 import com.example.gymtrack.core.ui.theme.GymTrackTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,6 +40,9 @@ class MainActivity : ComponentActivity() {
             onLoadError = { error -> Log.e("Settings", "Could not read stored settings", error) },
         )
         settingsSession.start()
+        lifecycleScope.launch(Dispatchers.IO) {
+            com.example.gymtrack.core.data.AssistantFile.observe(applicationContext, db.canonicalWorkoutDao())
+        }
 
         setContent {
             LaunchedEffect(Unit) {

@@ -87,8 +87,9 @@ fun rememberRestTimer(state: NoteEditorState, active: Boolean): RestTimerUi? {
     restUi.overrideSeconds = overrideSeconds
     restUi.usualSeconds = commit?.let { state.usualRestSeconds(it.exerciseName, it.flag) }
 
-    LaunchedEffect(commit, enabled) {
-        if (!enabled || commit == null) {
+    val timing = state.pendingTiming
+    LaunchedEffect(commit, enabled, timing) {
+        if (timing != null || !enabled || commit == null) {
             countdown.stop()
             restUi.remainingSeconds = 0
             return@LaunchedEffect

@@ -9,6 +9,22 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface CanonicalWorkoutDao {
+    /** Deliberately excludes titles, drafts, learnings, raw text and internal identifiers. */
+    @Query("""
+        SELECT w.started_at AS startMs, w.ended_at AS endMs, c.name AS category,
+               we.position AS position, e.canonical_name AS exercise,
+               s.repetitions AS reps, s.weight AS weight, s.weight_unit AS unit,
+               s.duration_seconds AS seconds
+        FROM (SELECT * FROM workouts WHERE status = 'COMPLETED'
+              ORDER BY started_at DESC, id LIMIT 90) AS w
+        LEFT JOIN categories c ON c.id = w.category_id
+        LEFT JOIN workout_exercises we ON we.workout_id = w.id
+        LEFT JOIN canonical_exercises e ON e.id = we.exercise_id
+        LEFT JOIN workout_sets s ON s.workout_exercise_id = we.id
+        ORDER BY w.started_at DESC, w.id, we.position, s.position
+    """)
+    fun observeAssistantRows(): Flow<List<AssistantRow>>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(workout: CanonicalWorkoutEntity): Long
 

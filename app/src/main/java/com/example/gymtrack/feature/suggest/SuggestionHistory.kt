@@ -35,7 +35,10 @@ class SuggestionHistory(
     private val byName: Map<String, List<PastSession>>,
     private val candidateNames: (String) -> List<String> = { listOf(it.trim()) },
 ) {
-    private val cache = HashMap<String, List<PastSession>>()
+    private val byLowerName = byName.entries.associate { it.key.lowercase() to it.value }
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, List<PastSession>>()
+
+    internal val exerciseNames: Set<String> get() = byName.keys
 
     val exerciseCount: Int get() = byName.size
 
@@ -45,7 +48,7 @@ class SuggestionHistory(
         if (key.isEmpty()) return emptyList()
         return cache.getOrPut(key) {
             runCatching { candidateNames(key) }.getOrDefault(listOf(key))
-                .firstNotNullOfOrNull { name -> byName[name] ?: byName.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value }
+                .firstNotNullOfOrNull { name -> byName[name] ?: byLowerName[name.lowercase()] }
                 .orEmpty()
         }
     }

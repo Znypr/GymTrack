@@ -226,6 +226,7 @@ fun NoteEditor(
                         .fillMaxWidth()
                         .weight(1f),
                 )
+                if (isLastNote) GuideControls(state, viewModel, shownCategoryName, settings.defaultWeightUnit)
                 EditorAccessoryBar(
                     onBack = exitEditor,
                     currentFlag = currentFlag,
@@ -244,7 +245,7 @@ fun NoteEditor(
                     onHintsToggle = { hintsEnabled = !hintsEnabled },
                     rest = rest,
                     showFinish = isLastNote,
-                    finishEnabled = hasLoggedSet,
+                    finishEnabled = hasLoggedSet && state.pendingTiming == null,
                     onFinish = {
                         state.closeKeypad()
                         state.saveNote(isLastNote = true, exit = true, finishWorkout = true)
