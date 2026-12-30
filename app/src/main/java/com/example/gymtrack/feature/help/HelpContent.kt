@@ -39,7 +39,7 @@ object HelpContent {
         ),
         FaqEntry(
             "Which workouts count in Progress?",
-            "Only finished workouts (you tapped Finish). Unfinished drafts are listed as \"+N unfinished, not counted\".",
+            "Workouts count automatically after an hour without activity or when you start another workout. Pause the timer to keep a session open. End now shows the summary immediately. Unfinished drafts are listed as \"+N unfinished, not counted\".",
         ),
         FaqEntry(
             "Can I change or remove the categories?",

@@ -37,6 +37,8 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.gymtrack.core.time.AppClock
 import com.example.gymtrack.core.data.Settings
 import com.example.gymtrack.core.ui.theme.GymTrackTheme
 import com.example.gymtrack.feature.editor.components.EditorAccessoryBar
@@ -147,6 +149,16 @@ fun NoteEditor(
     }
 
     val timer = if (isLastNote) rememberWorkoutTimer(state.noteTimestamp, startTimerOnOpen) else null
+    // Save through the normal editor queue before the tab completes the stored snapshot.
+    val deadline = if (timer != null && !showLearnings && editAsTextIndex == null &&
+        menuPage == EditorMenuPage.CLOSED) state.idleFinishAt(timer.runningSince) else null
+    LaunchedEffect(lifecycleOwner, deadline) {
+        if (deadline == null) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            kotlinx.coroutines.delay((deadline - AppClock.nowMillis()).coerceAtLeast(0L))
+            if (state.idleFinishAt(timer?.runningSince) == deadline) exitEditor()
+        }
+    }
     // Derived so that typing (which changes row texts) does not recompose the whole editor.
     val currentExercise by remember(state) { derivedStateOf { state.currentExerciseIndex } }
     val currentFlag by remember(state) {

@@ -2,7 +2,6 @@ package com.example.gymtrack.feature.editor.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,14 +33,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.gymtrack.core.data.Category
 import com.example.gymtrack.core.data.ExerciseFlag
 import com.example.gymtrack.core.ui.components.AppDivider
 import com.example.gymtrack.core.ui.components.CategoryKind
 import com.example.gymtrack.core.ui.components.CategoryMark
 import com.example.gymtrack.core.ui.theme.GymTrackTheme
-import com.example.gymtrack.core.ui.theme.SketchShape
 import com.example.gymtrack.core.ui.theme.highlighter
 import com.example.gymtrack.core.ui.theme.sketchBorder
 import com.example.gymtrack.feature.editor.DEFAULT_REST_SECONDS
@@ -174,44 +171,17 @@ fun EditorAccessoryBar(
     }
 }
 
-/**
- * Finish: the action colour (amber fill in Normal, blue pen in Notebook), sized for the 52 dp bar.
- * A thin local version of the shared PrimaryButton, whose 56 dp minimum does not fit here.
- */
+/** An optional shortcut to the summary. Leaving the editor is enough. */
 @Composable
 private fun FinishPill(enabled: Boolean, onClick: () -> Unit) {
     val tokens = GymTrackTheme.tokens
-    val c = tokens.colors
-    val skin = if (tokens.isNotebook) {
-        val shape = SketchShape(seed = 53, cornerRadius = 18.dp)
-        Modifier
-            .clip(shape)
-            .background(c.actionContainer.copy(alpha = 0.75f), shape)
-            .sketchBorder(c.action, seed = 53, strokeWidth = 2.dp, cornerRadius = 18.dp)
-    } else {
-        val shape = RoundedCornerShape(percent = 50)
-        Modifier.clip(shape).background(c.actionContainer, shape)
-    }
-    Box(
-        modifier = Modifier
-            .padding(start = 4.dp, end = 4.dp)
-            .heightIn(min = 44.dp)
-            .widthIn(min = 88.dp)
-            .alpha(if (enabled) 1f else 0.4f)
-            .then(skin)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .testTag(NOTE_EDITOR_FINISH_ACTION_TEST_TAG)
-            .semantics { if (!enabled) stateDescription = "Log a set first" }
-            .padding(horizontal = 18.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = "Finish",
-            color = c.onAction,
-            style = if (tokens.isNotebook) tokens.type.title.copy(fontSize = 22.sp) else tokens.type.body.copy(fontSize = 16.sp),
-            fontWeight = if (tokens.isNotebook) null else FontWeight.SemiBold,
-        )
-    }
+    com.example.gymtrack.feature.home.TextAction(
+        text = "End now",
+        onClick = onClick,
+        enabled = enabled,
+        color = tokens.colors.action,
+        modifier = Modifier.testTag(NOTE_EDITOR_FINISH_ACTION_TEST_TAG),
+    )
 }
 
 /** `Bi · L/R · SS`: one tap sets the current exercise and all its sets (EDITOR_V2 §3). */
@@ -320,6 +290,10 @@ private fun EditorOverflowMenu(
                     modifier = Modifier.testTag(EDITOR_MENU_NOTES_TEST_TAG),
                 )
                 if (timer != null) {
+                    Text(
+                        if (timer.isRunning) "Auto-end after 1 hour idle" else "Auto-end paused",
+                        style = tokens.type.small, color = c.inkMuted, modifier = Modifier.padding(horizontal = 16.dp),
+                    )
                     DropdownMenuItem(
                         text = { Text(if (timer.isRunning) "Pause timer" else "Resume timer", style = itemStyle, color = c.ink) },
                         onClick = {

@@ -9,7 +9,8 @@ Use the separate ZnyprFit Debug install for device testing. It has its own local
 3. Tap Start set before lifting. End can be tapped before typing the result. Enter reps × weight and tap Next. If the result is already filled, End commits it. Cancel discards the timing only. Quick logging without Start remains available.
 4. Long-press the saved set for measured work and rest. For quick logs the interval between entries includes work. The workout timer and optional rest countdown are separate.
 5. Check Exercise, Workout, Week and Plan in Coach. Tap a region for its estimate. Plan previews additional working sets for the selected exercise. It does not record sets. The 3D option uses an illustrative surface built from the same front and rear atlas for both shapes.
-6. Verify backgrounding, reopening, typed corrections, set deletion and undo, then finish and inspect Progress. Check large text and a small display before a public rollout.
+6. Leave after your last set. The session ends automatically after an hour idle or when you start another workout. If the app is closed, it checks on return. End now is optional for an immediate summary.
+7. Verify backgrounding, reopening, typed corrections, set deletion and undo, then finish and inspect Progress. Check large text and a small display before a public rollout.
 
 ## Navigation checks
 

@@ -173,6 +173,13 @@ class NoteEditorState internal constructor(
         saveNote(isLastNote = false, exit = false)
     }
 
+    private var lastEdit by mutableStateOf(0L)
+    internal fun idleFinishAt(runningSince: Long?): Long? {
+        if (pendingTiming != null || keypadMode != KeypadMode.LIVE ||
+            (lines.isNotEmpty() && isActiveSetDraft(lines.lastIndex))) return null
+        return com.example.gymtrack.feature.home.idleDeadline(lastSetEnd, runningSince, lastEdit)
+    }
+
     private var editRevision = 0L
     private var finishing = false
 
@@ -382,6 +389,7 @@ class NoteEditorState internal constructor(
 
     fun markDirty() {
         if (finishing) return
+        lastEdit = clock()
         editRevision += 1L
         saved = false
     }
