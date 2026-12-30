@@ -16,6 +16,7 @@ internal data class AttachmentOptions(
     val allowVersa: Boolean,
     val nickname: String?,
     val original: String,
+    val machineDrive: String?,
 ) {
     fun heading(choice: ExerciseAttachment, grips: Boolean = versa, name: String? = nickname): String {
         val movement = when {
@@ -26,6 +27,7 @@ internal data class AttachmentOptions(
         }
         return buildString {
             append(movement)
+            if (machineDrive != null) append(" [$machineDrive]")
             if (grips) append(" [Versa Gripps]")
             if (!name.isNullOrBlank()) append(" [My: ${name.trim()}]")
         }
@@ -69,5 +71,5 @@ internal fun attachmentOptions(title: String): AttachmentOptions? {
         original.replace(attachmentWords, " ").replace(Regex("""\s+"""), " ").trim()
     val base = if (!cable && choices.isNotEmpty() && id.canonicalName !in listOf("Lat Pulldown", "Face Pull"))
         "Cable $stripped" else stripped
-    return AttachmentOptions(base, id.attachment, choices, id.versaGrips, canPull, id.personalName, original)
+    return AttachmentOptions(base, id.attachment, choices, id.versaGrips, canPull, id.personalName, original, id.machineDrive)
 }

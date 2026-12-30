@@ -39,13 +39,17 @@ The preview shows the first working set from the most recent matching setup, if 
 
 ## Personal equipment
 
-Coach → Browse machines by brand opens the machine library. Filter by brand or search a movement. Expand a row to compare recent working sets. The side selector defaults to the most recent matching mode, or L/R for kneeling curls with no matching history. Illustrations are examples. Brand alone cannot establish a model, resistance profile or starting weight.
+Coach → Browse machines by brand opens the machine library. Filter by brand or search a movement. Expand a row to compare recent working sets. The side selector defaults to the most recent matching mode, or L/R for kneeling curls and independent machines with no matching history. Illustrations are examples. Brand alone cannot establish a model, resistance profile or starting weight.
 
 Choose Lat Pulldown for the cable attachment carousel. Narrow neutral and a wide lat bar have separate histories. A fixed branded pulldown offers a grip selection only when appropriate for the actual machine. Versa Gripps can be recorded separately on supported pulling movements. Wrist cuffs are available for raises, and ankle cuffs for Cable Hip Abduction, Cable Hip Adduction and Cable Leg Curl. Double-loop straps have a separate entry from braided ropes.
 
 Name my gear adds an optional label to an attachment. The name is part of the exercise heading and therefore included wherever headings are exported. Recently logged named setups reappear as shortcuts on the same attachment after history reloads. Changing the nickname creates a new history key. Earlier workouts are not rewritten.
 
-Reference examples for the six illustrated families include the [MTS kneeling curl](https://www.lifefitness.com/en-us/catalog/strength-training/selectorized/hammer-strength-mts-kneeling-leg-curl), [prone curl](https://www.lifefitness.com/en-eu/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-leg-curl), [Cybex seated curl](https://locator.lifefitness.com/vr1-seated-leg-curl-specs.aspx), [PRIME row](https://www.primefitnessusa.com/products/hybrid-seated-row), [pulldown](https://www.primefitnessusa.com/products/hybrid-lat-pulldown) and [arm curl](https://www.primefitnessusa.com/products/hybrid-arm-curl).
+Choose Unilateral to see machines with independent arms or rollers. The two stack machines and three plate-loaded machines have distinct history keys even if you log both sides together. When logging separately, enter the load on one side. Older generic headings remain available unchanged.
+
+Green arrows show motion, gold dots mark pivots and blue identifies a cable or a plate. Insets show the two sides at different heights. The drawings simplify linkage and cable routing. Additional examples include the [MTS leg extension](https://www.lifefitness.com/en-us/catalog/strength-training/selectorized/hammer-strength-mts-iso-lateral-leg-extension), [plate-loaded row](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-row) and [front lat pulldown](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-front-lat-pulldown).
+
+Other references include the [MTS kneeling curl](https://www.lifefitness.com/en-us/catalog/strength-training/selectorized/hammer-strength-mts-kneeling-leg-curl), [prone curl](https://www.lifefitness.com/en-eu/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-leg-curl), [Cybex seated curl](https://locator.lifefitness.com/vr1-seated-leg-curl-specs.aspx), [PRIME row](https://www.primefitnessusa.com/products/hybrid-seated-row), [pulldown](https://www.primefitnessusa.com/products/hybrid-lat-pulldown) and [arm curl](https://www.primefitnessusa.com/products/hybrid-arm-curl).
 
 ## Timing and recovery
 

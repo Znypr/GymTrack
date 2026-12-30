@@ -51,6 +51,25 @@ class AttachmentOptionsTest {
         }
     }
 
+    @Test fun independentHardwareSurvivesGearChangesAndKeepsSeparateHistory() {
+        val independent = machineCatalog.filter { it.drive != null }
+        assertEquals(5, independent.size)
+        for (m in independent) {
+            assertTrue(machineMatches(m.title, "unilateral"))
+            assertEquals(ExerciseFlag.UNILATERAL, defaultMachineFlag(m.title))
+            val plain = m.title.substringBefore(" [")
+            val set = parse(m.title)
+            assertEquals(m.drive, set.exerciseIdentity.machineDrive)
+            assertNotEquals(setupKey(set, m.title), setupKey(parse(plain), plain))
+            if ("Leg" !in m.movement) {
+                val options = requireNotNull(attachmentOptions(m.title))
+                val next = options.heading(options.choices.firstOrNull() ?: UNKNOWN, true)
+                assertEquals(m.drive, parse(next).exerciseIdentity.machineDrive)
+                assertEquals(m.title, attachmentOptions(next)!!.heading(UNKNOWN, false))
+            }
+        }
+    }
+
     @Test fun catalogCoversAliasesAndSeparatesHamstringPositions() {
         val missing = machineCatalog.filter { GuideContext().movement(it.title).targets == null }
         assertEquals(setOf("Chest Press"), missing.map { it.movement }.toSet())

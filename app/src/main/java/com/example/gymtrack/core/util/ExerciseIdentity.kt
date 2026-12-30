@@ -66,6 +66,7 @@ data class ExerciseIdentity(
     val warnings: List<String> = emptyList(),
     val versaGrips: Boolean = false,
     val personalName: String? = null,
+    val machineDrive: String? = null,
 ) {
     val baseComparisonKey: String = canonicalId
 
@@ -74,6 +75,7 @@ data class ExerciseIdentity(
         equipment.takeUnless { it == ExerciseEquipment.UNKNOWN }?.name?.lowercase(),
         attachment?.takeUnless { it == ExerciseAttachment.UNKNOWN }?.name?.lowercase(),
         brand?.let(ExerciseIdentityResolver::comparisonToken),
+        machineDrive?.lowercase(),
         if (versaGrips) "versa-gripps" else null,
         personalName?.let { "my-" + it.lowercase() },
         sideMode.takeUnless { it == ExerciseSideMode.UNKNOWN }?.name?.lowercase(),
@@ -111,6 +113,7 @@ fun ExerciseIdentity.variantLabelSpecs(): List<ExerciseVariantLabel> = buildList
     attachment?.displayLabel()?.let { label ->
         add(ExerciseVariantLabel(label, ExerciseVariantLabelKind.ATTACHMENT))
     }
+    machineDrive?.let { add(ExerciseVariantLabel(it, ExerciseVariantLabelKind.EQUIPMENT)) }
     if (versaGrips) add(ExerciseVariantLabel("Versa Gripps", ExerciseVariantLabelKind.ATTACHMENT))
     personalName?.let { add(ExerciseVariantLabel(it, ExerciseVariantLabelKind.ATTACHMENT)) }
     when (equipment) {
@@ -196,7 +199,9 @@ internal val personalAttachments = listOf(
     ExerciseAttachment.LOOP_STRAP, ExerciseAttachment.LAT_BAR,
 )
 // Only consume reserved tags at the end of a heading. Gear names must never act as brands.
-private val gearSuffix = Regex("""(?: \[(?:Versa Gripps|My: [\p{L} -]{1,24}|${personalAttachments.joinToString("|") { it.displayLabel() }})\])+$""")
+internal const val STACKS = "Independent stacks"
+internal const val PLATES = "Independent plates"
+private val gearSuffix = Regex("""(?: \[(?:$STACKS|$PLATES|Versa Gripps|My: [\p{L} -]{1,24}|${personalAttachments.joinToString("|") { it.displayLabel() }})\])+$""")
 internal fun String.withoutGear() = replace(gearSuffix, "")
 
 object ExerciseIdentityResolver {
@@ -329,6 +334,11 @@ object ExerciseIdentityResolver {
             aliases = aliases,
             equipment = equipment,
             attachment = attachment,
+            machineDrive = when {
+                "[$STACKS]" in gear -> STACKS
+                "[$PLATES]" in gear -> PLATES
+                else -> null
+            },
             versaGrips = "[Versa Gripps]" in gear,
             personalName = gear.substringAfter("[My: ", "").substringBefore("]").ifBlank { null },
             brand = resolvedBrand,

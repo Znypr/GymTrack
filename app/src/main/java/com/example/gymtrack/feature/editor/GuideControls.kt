@@ -174,8 +174,7 @@ private fun GuideSheet(
         else -> MuscleLevel.forWeeklySets(v)
     } }
     fun pick(item: Movement) {
-        val flag = item.setup?.flag ?: if (item.name == "Kneeling Leg Curl Hammer Strength")
-            ExerciseFlag.UNILATERAL else ExerciseFlag.BILATERAL
+        val flag = item.setup?.flag ?: defaultMachineFlag(item.name)
         if (state.chooseMovement(item.name, flag)) close()
     }
     fun slide(index: Int) { scope.launch { pager.animateScrollToPage(index.mod(guide.size)) } }
