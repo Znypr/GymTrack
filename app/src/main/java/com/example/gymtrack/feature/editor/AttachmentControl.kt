@@ -1,6 +1,6 @@
 package com.example.gymtrack.feature.editor
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
@@ -10,11 +10,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import com.example.gymtrack.R
 import androidx.compose.ui.unit.dp
 import com.example.gymtrack.core.ui.components.AppBottomSheet
 import com.example.gymtrack.core.ui.theme.GymTrackTheme
@@ -39,6 +41,7 @@ internal fun AttachmentControl(
     }
     if (!open) return
     AppBottomSheet(onDismissRequest = { open = false }) {
+        val artwork = ImageBitmap.imageResource(R.drawable.cable_attachments)
         val history = state.suggestionHistory
         val choices = options.choices
         val pager = rememberPagerState(initialPage = choices.indexOf(options.current).coerceAtLeast(0)) { choices.size }
@@ -65,7 +68,7 @@ internal fun AttachmentControl(
                 TextButton(onClick = { slide(-1) }) { Text("‹ Prev") }
                 HorizontalPager(pager, Modifier.weight(1f).testTag("attachments")) { i ->
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        AttachmentSketch(choices[i])
+                        AttachmentSketch(choices[i], artwork)
                         Text(choices[i].displayLabel(), style = t.type.body)
                     }
                 }
@@ -86,47 +89,23 @@ internal fun AttachmentControl(
 }
 
 @Composable
-private fun AttachmentSketch(choice: ExerciseAttachment) {
-    val ink = GymTrackTheme.tokens.colors.ink
-    val accent = GymTrackTheme.tokens.colors.action
-    Canvas(Modifier.widthIn(max = 180.dp).fillMaxWidth().height(96.dp)
-        .semantics { contentDescription = choice.displayLabel() }) {
-        val k = minOf(size.width / 160f, size.height / 96f)
-        fun p(x: Int, y: Int) = Offset(center.x + (x - 80) * k, center.y + (y - 48) * k)
-        fun stroke(a: Offset, b: Offset, grip: Boolean = false) {
-            drawLine(ink, a, b, (if (grip) 11 else 7) * k, StrokeCap.Round)
-            drawLine(if (grip) accent else ink.copy(alpha = .4f), a, b, (if (grip) 6 else 3) * k, StrokeCap.Round)
+private fun AttachmentSketch(choice: ExerciseAttachment, artwork: ImageBitmap) {
+    // One unscaled 1536 × 1024 sheet shared by all pages. Trim the padding around each grip.
+    val painter = remember(choice, artwork) {
+        fun region(x: Int, y: Int, width: Int, height: Int) =
+            BitmapPainter(artwork, IntOffset(x, y), IntSize(width, height))
+        when (choice) {
+            ROPE -> region(120, 55, 278, 435)
+            STRAIGHT_BAR -> region(530, 165, 476, 168)
+            V_BAR -> region(1056, 116, 447, 312)
+            EZ_BAR -> region(10, 680, 492, 150)
+            HANDLE -> region(598, 558, 340, 394)
+            UNKNOWN -> null
         }
-        stroke(p(80, 8), p(80, 29))
-        for (dir in listOf(-1, 1)) {
-            fun point(dx: Int, y: Int) = p(80 + dir * dx, y)
-            val top = point(0, 29)
-            when (choice) {
-                ROPE -> {
-                    stroke(top, point(13, 43))
-                    stroke(point(13, 43), point(29, 78), true)
-                    drawCircle(ink, 9 * k, point(30, 79))
-                }
-                STRAIGHT_BAR -> {
-                    stroke(top, point(71, 29))
-                    stroke(point(28, 29), point(66, 29), true)
-                }
-                V_BAR -> {
-                    stroke(top, point(51, 72))
-                    stroke(point(19, 45), point(48, 69), true)
-                }
-                EZ_BAR -> {
-                    stroke(top, point(16, 29))
-                    stroke(point(16, 29), point(43, 46), true)
-                    stroke(point(43, 46), point(70, 32))
-                }
-                HANDLE -> {
-                    stroke(top, point(37, 51))
-                    stroke(point(37, 51), point(37, 75))
-                    stroke(point(37, 75), point(0, 75), true)
-                }
-                UNKNOWN -> Unit
-            }
-        }
-    }
+    } ?: return
+    Image(
+        painter = painter,
+        contentDescription = choice.displayLabel(),
+        modifier = Modifier.widthIn(max = 180.dp).fillMaxWidth().height(104.dp),
+    )
 }
