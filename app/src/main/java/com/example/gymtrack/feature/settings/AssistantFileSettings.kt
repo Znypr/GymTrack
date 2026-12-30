@@ -2,6 +2,9 @@ package com.example.gymtrack.feature.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,7 +31,7 @@ internal fun AssistantFileSettings() {
         onDismissRequest = { open = false },
         title = { Text("Automatic workout summary") },
         text = {
-            Text("Choose a private Google Drive folder in the Android file picker. The app rewrites one new text file with your latest 90 completed workouts when it opens and when history changes.\n\nIncludes dates, times, categories, exercise names, set counts and top sets. Excludes free-text notes and backups. Anyone with file access can read it. Connect your assistant to Drive separately.\n\nDrive handles uploads. Check the file in Drive. Turning off updates leaves the file there.\n\n$status")
+            Text("Choose a private Google Drive folder in the Android file picker. The app rewrites one new text file with your latest 90 finished workouts when it opens and when history changes. This includes older sessions counted as finished in History.\n\nIncludes dates, times, categories, exercise names, set counts and top sets. Excludes free-text notes and backups. Anyone with file access can read it. Connect your assistant to Drive separately.\n\nDrive handles uploads. Check the file in Drive. Turning off updates leaves the file there.\n\n$status", modifier = Modifier.verticalScroll(rememberScrollState()))
         },
         confirmButton = {
             TextButton(onClick = {

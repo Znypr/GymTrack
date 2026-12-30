@@ -146,6 +146,11 @@ fun TodayScreen(
                 prefills[c.name.trim().lowercase()] ?: prefillFromLast(notes, c.name, settings.categories)
             }
         }
+        val workoutMenu = when {
+            settings.templates.isNotEmpty() -> "Templates & more ▾"
+            prefills.isNotEmpty() -> "Repeat or change ▾"
+            else -> "Categories ▾"
+        }
         val recent = remember(notes) { recentWorkouts(notes) }
         val dayFormatter = remember { DateTimeFormatter.ofPattern("EEE d MMM", locale) }
 
@@ -196,7 +201,7 @@ fun TodayScreen(
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextAction(
-                        "Other workout ▾",
+                        workoutMenu,
                         onClick = { showOther = true },
                         modifier = Modifier.testTag(TODAY_OTHER_WORKOUT_TEST_TAG),
                     )
@@ -216,7 +221,7 @@ fun TodayScreen(
                     modifier = Modifier.fillMaxWidth().testTag(TODAY_START_BLANK_TEST_TAG),
                 )
                 TextAction(
-                    "Other workout ▾",
+                    workoutMenu,
                     onClick = { showOther = true },
                     modifier = Modifier.testTag(TODAY_OTHER_WORKOUT_TEST_TAG),
                 )
@@ -371,7 +376,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.EmptyToday(
             modifier = Modifier.fillMaxWidth().testTag(TODAY_START_BLANK_TEST_TAG),
         )
         TextAction(
-            "Restore a backup",
+            "Backup & restore",
             onClick = onRestoreBackup,
             icon = AppIcon.SETTINGS,
             modifier = Modifier.align(Alignment.CenterHorizontally).testTag(TODAY_RESTORE_BACKUP_TEST_TAG),

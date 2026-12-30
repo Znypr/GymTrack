@@ -101,6 +101,16 @@ class WorkoutRepositoryEditedWorkoutTest {
         assertEquals(0, rows.first().size)
     }
 
+    @Test
+    fun assistantRowsRecogniseLegacyCompletionOnlyWhileDerivedSetsExist() = runBlocking<Unit> {
+        WorkoutRepository(database).saveCompletedWorkout(note("50"))
+        database.openHelper.writableDatabase.execSQL("UPDATE workouts SET status = 'PARTIAL'")
+        val rows = database.canonicalWorkoutDao().observeAssistantRows()
+        assertEquals(2, rows.first().size)
+        database.setDao().deleteSetsForWorkout(START)
+        assertEquals(0, rows.first().size)
+    }
+
     private fun note(weight: String) = NoteEntity(
         timestamp = START,
         title = "Push",

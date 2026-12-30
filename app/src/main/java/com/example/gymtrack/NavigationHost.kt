@@ -143,6 +143,7 @@ fun NavigationHost(
         homeViewModel.clearLegacyCsvImportSummary()
     }
 
+    var showRestore by rememberSaveable { mutableStateOf(false) }
     fun openTab(route: String) {
         navController.navigate(route) {
             popUpTo(AppRoutes.TODAY) { saveState = true }
@@ -245,7 +246,7 @@ fun NavigationHost(
                     onStartTemplate = ::startTemplate,
                     onOpen = { note -> openWorkout(note.timestamp) },
                     onSeeAll = { openTab(AppRoutes.HISTORY) },
-                    onRestoreBackup = { navController.navigate(AppRoutes.SETTINGS) },
+                    onRestoreBackup = { showRestore = true; openTab(AppRoutes.SETTINGS) },
                     notTrainedLine = rememberTodayNotTrainedLine(muscleLoadSource, notes.size to notes.firstOrNull()?.timestamp),
                 )
             }
@@ -306,7 +307,6 @@ fun NavigationHost(
                     viewModel = retainedStatsViewModel,
                     workoutRepository = workoutRepository,
                     settings = settings,
-                    onOpenSettings = { navController.navigate(AppRoutes.SETTINGS) },
                     onStartCategory = { name ->
                         requestStart(settings.categories.firstOrNull { it.name == name })
                     },
@@ -510,7 +510,6 @@ fun NavigationHost(
                 SettingsScreen(
                     settings = settings,
                     onUpdate = onSettingsUpdate,
-                    onBack = { navController.popBackStack() },
                     onCreateBackup = {
                         createBackupLauncher.launch(backupFileName("ZnyprFit-backup"))
                     },
@@ -520,6 +519,8 @@ fun NavigationHost(
                         )
                     },
                     dataOperationInProgress = operationInProgress,
+                    showRestore = showRestore,
+                    onRestoreShown = { showRestore = false },
                 )
 
                 val restoreUri = pendingRestoreUri

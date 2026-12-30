@@ -284,7 +284,7 @@ object MuscleMappingSeed {
         listOf("lunge") to LUNGE,
         listOf("hack squat", "pendulum") to HACK_SQUAT,
         listOf("seated leg curl", "seated hamstring") to SEATED_LEG_CURL,
-        listOf("leg curl", "hamstring curl") to LYING_LEG_CURL,
+        listOf("leg curl", "hamstring curl", "lying hamstring") to LYING_LEG_CURL,
         listOf("glute bridge") to GLUTE_BRIDGE,
         listOf("reverse wrist curl", "wrist extension") to WRIST_EXTENSION,
         listOf("wrist curl") to WRIST_CURL,

@@ -9,13 +9,14 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface CanonicalWorkoutDao {
-    /** Deliberately excludes titles, drafts, learnings, raw text and internal identifiers. */
+    /** Match History and Stats for older finished workouts with derived sets. Omit raw notes. */
     @Query("""
         SELECT w.started_at AS startMs, w.ended_at AS endMs, c.name AS category,
                we.position AS position, e.canonical_name AS exercise,
                s.repetitions AS reps, s.weight AS weight, s.weight_unit AS unit,
                s.duration_seconds AS seconds
         FROM (SELECT * FROM workouts WHERE status = 'COMPLETED'
+              OR EXISTS (SELECT 1 FROM sets WHERE sets.workoutId = workouts.legacy_timestamp)
               ORDER BY started_at DESC, id LIMIT 90) AS w
         LEFT JOIN categories c ON c.id = w.category_id
         LEFT JOIN workout_exercises we ON we.workout_id = w.id

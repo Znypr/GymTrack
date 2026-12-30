@@ -21,11 +21,11 @@ n> **Override (lead, 2026-11-10):** set grammar is REPS × WEIGHT (`8 × 80`), n
 6. **Type scale:** display 28, title 22, body 15, small 14, label 12 (raised 2026-11-12: text read too small; Notebook small 16, label 14) (uppercase tracking 0.08em).
 
 ## New navigation (information architecture)
-Today the app has a Home grid with top-right icons (Stats, Settings), the editor and back buttons. Proposal:
-- **Bottom navigation, 3 tabs:**
+- **Bottom navigation, 4 tabs:**
   - **Today**: start/resume, this week at a glance.
   - **History**: past workouts.
-  - **Progress**: stats, weekly muscle map and planning; Settings opens from a gear on this tab.
+  - **Progress**: stats, weekly muscle map and planning.
+  - **Settings**: preferences, data, training goals, categories, help and legal.
 - **Active-workout bar:** while a workout is running, a slim bar sits above the bottom nav on every tab: "● Push · 24:10 · Resume ›". This fixes "where is my running workout" (#293).
 - **Editor:** full screen, no bottom nav. Back returns to the previous tab. Finish opens the finish sheet, then lands on Today.
 - **Today tab layout, top to bottom:**
@@ -40,8 +40,12 @@ Today the app has a Home grid with top-right icons (Stats, Settings), the editor
   - exercise progress chart card (pick an exercise);
   - consistency card;
   - "Plan" section (start-from-last templates; the full planner comes later);
-  - gear → Settings.
-- **Settings:** grouped list (Preferences, Theme: Normal / Notebook / System light-dark, Categories, Data: backup/restore). Not drawn this round unless assigned.
+- **Settings:** open Data for backup, restore and assistant summaries. Each section has an All settings action.
+- **Discoverability checks**
+  - Global actions belong in shared navigation. Keep them reachable while scrolling.
+  - Give gesture actions a visible entry point or hint. History offers Select alongside long press.
+  - Name actions after their contents. Today indicates when templates or repeat actions are available.
+  - Keep actions consistent with filters. Select all applies to visible results, including the Unfinished filter.
 
 ## Theme 1: "Normal" (refined current look)
 - Dark OLED default: `bg` #000000, `surface` #1C1C1E, `surface2` #111113, `ink` #FFFFFF, `inkMuted` #A1A1A6, hairline #2C2C2E.

@@ -4,12 +4,19 @@
 
 Use the separate ZnyprFit Debug install for device testing. It has its own local database. Back up the source app before testing. If you need history, restore a copy only inside the debug app after checking its existing contents. Restore replaces that install's data.
 
-1. Choose a goal in Progress if you want weekly ranges. Start a category from Today. Other workout also offers repeat and template actions.
+1. Choose a goal in Progress if you want weekly ranges. Start a category from Today. Use the menu below Start for categories, repeats and saved templates.
 2. Tap Coach, swipe the exercise name, or use Machine busy. The search box accepts an exercise or primary muscle. Use exercise only replaces an unused final exercise or adds a block. Clear or log unfinished input first.
 3. Tap Start set before lifting. End can be tapped before typing the result. Enter reps × weight and tap Next. If the result is already filled, End commits it. Cancel discards the timing only. Quick logging without Start remains available.
 4. Long-press the saved set for measured work and rest. For quick logs the interval between entries includes work. The workout timer and optional rest countdown are separate.
 5. Check Exercise, Workout, Week and Plan in Coach. Tap a region for its estimate. Plan previews additional working sets for the selected exercise. It does not record sets. The 3D option uses an illustrative surface built from the same front and rear atlas for both shapes.
 6. Verify backgrounding, reopening, typed corrections, set deletion and undo, then finish and inspect Progress. Check large text and a small display before a public rollout.
+
+## Navigation checks
+
+- Open Settings from Today, History or Progress without scrolling. Check both themes and verify the active workout bar still resumes the editor.
+- Open Data, then return to All settings. On a fresh install, Backup & restore opens Data directly.
+- In History, tap Unfinished, narrow by category and tap Select. Select all should select only matches and change to Select none. Cancel should retain filters. Tap All to reset category and completion filters.
+- The assistant summary follows the History completion rule. It includes older records with stored set rows and excludes unfinished drafts. Review unfinished sessions before marking them finished.
 
 ## Data flow
 
@@ -19,7 +26,7 @@ Exercise ranking is local. It considers category, recent sessions, already logge
 
 ## Optional Drive file
 
-Open Progress → Settings → Data → Assistant summary. Choose a new text file in a private folder under Google Drive in the Android document picker. A local folder stays local. The selected provider must support persistent write access and reopening a document for replacement. No Drive password or model API key is needed.
+Open Settings → Data → Assistant summary. Choose a new text file in a private folder under Google Drive in the Android document picker. A local folder stays local. The selected provider must support persistent write access and reopening a document for replacement. No Drive password or model API key is needed.
 
 The file lists up to 90 completed workouts, newest first. It includes local dates with UTC offsets, categories, exercise names, recorded set counts and top sets per unit. It excludes titles, learnings, raw drafts, backups, user identifiers and app settings. Exercise and category names are user-entered and may themselves be sensitive.
 
