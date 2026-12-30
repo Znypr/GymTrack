@@ -26,6 +26,57 @@ class AttachmentOptionsTest {
         }
     }
 
+    @Test fun personalGearIsIndependentOfTheMovementAndOtherGear() {
+        for ((title, choice) in listOf("Lat Pulldown" to NARROW_NEUTRAL, "Cable Hip Abduction" to ANKLE_CUFF,
+            "Lateral Raise" to WRIST_CUFF, "Triceps Pushdown" to LOOP_STRAP, "Cable Row" to LAT_BAR)) {
+            val options = requireNotNull(attachmentOptions(title)) { title }
+            assertTrue(choice in options.choices)
+            val named = options.heading(choice, options.allowVersa, "Prime Bench Press")
+            val set = parse(named)
+            val plain = parse(options.heading(choice))
+            assertEquals(choice, set.exerciseIdentity.attachment)
+            assertEquals(options.allowVersa, set.exerciseIdentity.versaGrips)
+            assertEquals("Prime Bench Press", set.exerciseIdentity.personalName)
+            assertEquals(plain.exerciseIdentity.canonicalName, set.exerciseIdentity.canonicalName)
+            assertEquals(plain.exerciseIdentity.brand, set.exerciseIdentity.brand)
+            assertNotEquals(setupKey(set, named), setupKey(plain, title))
+            assertEquals(named, attachmentOptions(named)!!.heading(choice))
+        }
+        for (title in listOf("Barbell Row", "Deadlift", "Machine Row")) {
+            val options = requireNotNull(attachmentOptions(title)) { title }
+            assertTrue(options.choices.isEmpty())
+            assertTrue(options.allowVersa)
+            assertNotEquals(parse(title).exerciseIdentity.strictComparisonKey,
+                parse(options.heading(UNKNOWN, true)).exerciseIdentity.strictComparisonKey)
+        }
+    }
+
+    @Test fun catalogCoversAliasesAndSeparatesHamstringPositions() {
+        val missing = machineCatalog.filter { GuideContext().movement(it.title).targets == null }
+        assertEquals(setOf("Chest Press"), missing.map { it.movement }.toSet())
+        for (machine in machineCatalog) {
+            assertEquals(machine.title, machine.brand, parse(machine.title).exerciseIdentity.brand)
+        }
+        assertEquals(machineCatalog.size, machineCatalog.distinctBy { it.title }.size)
+        for ((old, index) in listOf("kneeling hamstrings hs", "laying hamstrings hs", "seated hamstrings cy", "rowing prime", "latpulldown prime").mapIndexed { i, n -> n to i }) {
+            val current = machineCatalog[index].title
+            assertEquals(old, setupKey(parse(old), old), setupKey(parse(current), current))
+        }
+        assertEquals(3, listOf("Kneeling", "Lying", "Seated").map { parse("$it Leg Curl Hammer Strength").exerciseIdentity.strictComparisonKey }.distinct().size)
+        assertTrue(machineMatches(machineCatalog.first().title, "kneeling hamstrings hs"))
+    }
+
+    @Test fun fixedPulldownAllowsGripAndStrapsTogetherWithoutPretendingItIsACableTower() {
+        val options = attachmentOptions("Lat Pulldown Prime")!!
+        assertEquals(listOf(NARROW_NEUTRAL), options.choices)
+        val name = options.heading(NARROW_NEUTRAL, true)
+        val id = parse(name).exerciseIdentity
+        assertEquals("Prime", id.brand)
+        assertTrue(id.versaGrips)
+        assertEquals(NARROW_NEUTRAL, id.attachment)
+        assertEquals("Lat Pulldown Prime", attachmentOptions(name)!!.heading(UNKNOWN, false))
+    }
+
     @Test fun straightBarRowDoesNotBecomeATBarRow() {
         assertEquals("Row", parse("Cable Row Straight bar").exerciseIdentity.canonicalName)
         assertEquals("T-Bar Row", parse("T-Bar Row").exerciseIdentity.canonicalName)
@@ -34,7 +85,7 @@ class AttachmentOptionsTest {
 
     @Test fun matchingKeepsBrandsAndAttachmentsSeparate() {
         val title = "Cable Row Prime Rope"
-        val options = attachmentOptions(title)!!
+        val options = requireNotNull(attachmentOptions(title)) { title }
         assertEquals("Cable Row Prime V-bar", options.heading(V_BAR))
         val sessions = listOf(PastSession(10L, listOf(PastSet(8, 25.0, LoadUnit.KG))))
         val flag = ExerciseFlag.BILATERAL
@@ -43,7 +94,7 @@ class AttachmentOptionsTest {
         assertTrue(history.matching(options.heading(V_BAR), flag).isEmpty())
         assertTrue(history.matching("Cable Row Rope", flag).isEmpty())
         assertTrue(history.matching(title, ExerciseFlag.UNILATERAL).isEmpty())
-        for (other in listOf("Dumbbell Biceps Curl", "Barbell Row", "Leg Press", "Machine Row")) assertNull(attachmentOptions(other))
+        for (other in listOf("Dumbbell Biceps Curl", "Leg Press")) assertNull(attachmentOptions(other))
     }
 
     @Test fun switchingAfterLoggingPreservesTheFirstAttachmentOnReopen() {

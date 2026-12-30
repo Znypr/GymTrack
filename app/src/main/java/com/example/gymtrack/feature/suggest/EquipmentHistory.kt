@@ -17,9 +17,14 @@ internal data class Setup(
 }
 
 internal fun setupKey(set: ParsedSetDTO, title: String): String {
-    val angle = Regex("""\b(incline|decline|flat|seated|standing|lying|wide|narrow|close|reverse)\b""")
-        .findAll(title.lowercase()).map { it.value }.distinct().sorted().joinToString("-")
-    return set.exerciseIdentity.strictComparisonKey + ":" + angle
+    val angle = Regex("""\b(incline|decline|flat|seated|standing|lying|wide|narrow|close|reverse|medium|og|ug|neutral)\b""")
+        .findAll(title.withoutGear().lowercase()).map { it.value }.distinct().sorted().joinToString("-")
+    val identity = set.exerciseIdentity
+    val qualifier = when (identity.canonicalName) {
+        "Seated Leg Curl", "Kneeling Leg Curl", "Lying Leg Curl" -> ""
+        else -> angle
+    }
+    return identity.strictComparisonKey + ":" + qualifier
 }
 
 /** Use the exact note heading and the stored load unit, even if the user's default has changed. */

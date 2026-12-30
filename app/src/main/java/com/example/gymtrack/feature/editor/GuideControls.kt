@@ -135,6 +135,11 @@ private fun GuideSheet(
     var tab by remember { mutableIntStateOf(0) }
     var preview by remember { mutableIntStateOf(3) }
     var rotate by remember { mutableStateOf(false) }
+    var machines by remember { mutableStateOf(false) }
+    if (machines) {
+        MachineLibrary(state, data, { machines = false }, close)
+        return
+    }
     val guide by produceState<List<Movement>>(emptyList(), data, live, history, category, current) {
         val goal = state.trainingGoal
         value = withContext(Dispatchers.Default) {
@@ -169,11 +174,15 @@ private fun GuideSheet(
         else -> MuscleLevel.forWeeklySets(v)
     } }
     fun pick(item: Movement) {
-        if (state.chooseMovement(item.name, item.setup?.flag ?: ExerciseFlag.BILATERAL)) close()
+        val flag = item.setup?.flag ?: if (item.name == "Kneeling Leg Curl Hammer Strength")
+            ExerciseFlag.UNILATERAL else ExerciseFlag.BILATERAL
+        if (state.chooseMovement(item.name, flag)) close()
     }
     fun slide(index: Int) { scope.launch { pager.animateScrollToPage(index.mod(guide.size)) } }
-    val filtered = remember(query, guide) {
-        guide.filter { item -> item.name.contains(query, true) || item.setup?.base?.contains(query, true) == true ||
+    val filtered = remember(query, guide, data) {
+        val searchable = if (query.isBlank()) guide else
+            guide + machineCatalog.filterNot { m -> guide.any { it.name.equals(m.title, true) } }.map { data.movement(it.title) }
+        searchable.filter { item -> item.name.contains(query, true) || machineMatches(item.name, query) || item.setup?.base?.contains(query, true) == true ||
             item.targets?.primary?.any { it.label.contains(query, true) } == true }
     }
     LazyColumn(Modifier.fillMaxWidth().imePadding().padding(horizontal = 16.dp), state = list,
@@ -185,6 +194,9 @@ private fun GuideSheet(
                     Text(guide[index].label, style = t.type.title, color = t.colors.ink)
                 }
                 TextButton(onClick = { selected = null; slide(pager.currentPage + 1) }) { Text("Next ›") }
+            }
+            TextButton(onClick = { machines = true }, modifier = Modifier.testTag("machine-library")) {
+                Text("Browse machines by brand ›")
             }
             Text(mapping?.let { "Primary · " + it.primary.joinToString { m -> m.label } } ?: "Muscles not mapped", style = t.type.body)
             if (!mapping?.secondary.isNullOrEmpty()) Text("Secondary · " + mapping!!.secondary.joinToString { it.label }, style = t.type.small)

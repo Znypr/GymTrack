@@ -30,6 +30,7 @@ internal val movementNames = listOf(
     "Seated Calf Raise", "Tibialis Raise", "Biceps Curl", "Hammer Curl", "Preacher Curl",
     "Triceps Pushdown", "Overhead Triceps Extension", "Skull Crusher", "Wrist Curl",
     "Wrist Extension", "Crunch", "Hanging Leg Raise", "Plank", "Russian Twist",
+    "Cable Hip Abduction", "Cable Hip Adduction", "Cable Leg Curl",
 )
 
 internal fun repeatedFirstSet(sessions: List<PastSession>): Boolean {

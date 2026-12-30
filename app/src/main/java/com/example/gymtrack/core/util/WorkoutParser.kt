@@ -430,7 +430,7 @@ class WorkoutParser {
                 currentRelTime = rel
                 currentAbsTime = abs
 
-                val (name, mod, brand) = extractDetails(cleanLine, rawMetadataPart) { original, replacement ->
+                val (name, mod, brand) = extractDetails(cleanLine.withoutGear(), rawMetadataPart) { original, replacement ->
                     report(ParseDiagnosticReason.NAME_AUTOCORRECTED, original, replacement)
                 }
                 currentRawExerciseName = cleanLine

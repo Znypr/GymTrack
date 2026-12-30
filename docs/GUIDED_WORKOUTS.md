@@ -37,6 +37,16 @@ Choose Triceps Pushdown, Lat Pulldown, Cable Row, Face Pull, Biceps Curl or Over
 
 The preview shows the first working set from the most recent matching setup, if available. Swiping alone leaves the workout unchanged. Finish or clear any pending set before switching. An unused heading is replaced. After a logged set, changing the attachment starts a new block and preserves the earlier sets. Choosing a handle does not change the L/R setting.
 
+## Personal equipment
+
+Coach → Browse machines by brand opens the machine library. Filter by brand or search a movement. Expand a row to compare recent working sets. The side selector defaults to the most recent matching mode, or L/R for kneeling curls with no matching history. Illustrations are examples. Brand alone cannot establish a model, resistance profile or starting weight.
+
+Choose Lat Pulldown for the cable attachment carousel. Narrow neutral and a wide lat bar have separate histories. A fixed branded pulldown offers a grip selection only when appropriate for the actual machine. Versa Gripps can be recorded separately on supported pulling movements. Wrist cuffs are available for raises, and ankle cuffs for Cable Hip Abduction, Cable Hip Adduction and Cable Leg Curl. Double-loop straps have a separate entry from braided ropes.
+
+Name my gear adds an optional label to an attachment. The name is part of the exercise heading and therefore included wherever headings are exported. Recently logged named setups reappear as shortcuts on the same attachment after history reloads. Changing the nickname creates a new history key. Earlier workouts are not rewritten.
+
+Reference examples for the six illustrated families include the [MTS kneeling curl](https://www.lifefitness.com/en-us/catalog/strength-training/selectorized/hammer-strength-mts-kneeling-leg-curl), [prone curl](https://www.lifefitness.com/en-eu/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-leg-curl), [Cybex seated curl](https://locator.lifefitness.com/vr1-seated-leg-curl-specs.aspx), [PRIME row](https://www.primefitnessusa.com/products/hybrid-seated-row), [pulldown](https://www.primefitnessusa.com/products/hybrid-lat-pulldown) and [arm curl](https://www.primefitnessusa.com/products/hybrid-arm-curl).
+
 ## Timing and recovery
 
 - Enable Lock screen timer in Settings → Preferences or the active workout menu. Allow notifications and leave the editor on a live set row. The silent notification starts and stops the clock. Tap Log only if the shown suggestion matches what you did. Reopen the app to change reps or weight. Lock screen visibility depends on Android preferences. Closing the editor or killing the process ends the live controls.
