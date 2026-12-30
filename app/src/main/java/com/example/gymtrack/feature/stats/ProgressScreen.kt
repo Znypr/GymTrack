@@ -39,7 +39,6 @@ import com.example.gymtrack.core.ui.components.AppIconView
 import com.example.gymtrack.core.ui.components.CategoryKind
 import com.example.gymtrack.core.ui.components.CategoryMark
 import com.example.gymtrack.core.ui.theme.GymTrackTheme
-import com.example.gymtrack.feature.settings.NavRow
 import com.example.gymtrack.feature.settings.ScreenHeader
 import com.example.gymtrack.feature.settings.SectionLabel
 import com.example.gymtrack.feature.settings.SegmentedChoice
@@ -92,18 +91,16 @@ internal fun templatePreview(exercises: List<String>): String =
 /** Tag on the Plan row of a category, e.g. `progress-start-Push`. */
 fun progressStartTestTag(category: String): String = "progress-start-$category"
 
-const val PROGRESS_SETTINGS_TAG = "progress-settings"
 
 /**
  * Progress tab (DESIGN_LANGUAGE_V2 "Progress tab"; replaces StatsScreen's layout).
  *
  * Top to bottom: a read-only header, the cards (Workouts, weekly consistency, exercise progress,
- * duration trend), the Plan row ("start from Push · Pull · Legs") and a Settings row. The range
+ * duration trend), the Plan row ("start from Push · Pull · Legs"). The range
  * control (4W/3M/1Y/All) is pinned at the bottom of this screen, just above the app's bottom
  * navigation, in the thumb zone. Honest numbers only: see docs/STATS_RULES.md.
  *
  * @param onRangeSelected range tapped in the bottom control; pass to [StatsViewModel.setTimeRange].
- * @param onOpenSettings the Settings row at the end.
  * @param onStartCategory a Plan row; gets the category name ("Push"). Starts a workout of it.
  * @param exerciseProgress the exercise-progress card; it reads the repository, so the host
  *   provides it ([ProgressRoute] does). Null hides the card (previews, tests).
@@ -114,7 +111,6 @@ const val PROGRESS_SETTINGS_TAG = "progress-settings"
 fun ProgressScreen(
     state: ProgressState,
     onRangeSelected: (TimeRange) -> Unit,
-    onOpenSettings: () -> Unit,
     onStartCategory: (String) -> Unit,
     modifier: Modifier = Modifier,
     exerciseProgress: (@Composable () -> Unit)? = null,
@@ -127,7 +123,6 @@ fun ProgressScreen(
     ProgressContent(
         state = state,
         onRangeSelected = onRangeSelected,
-        onOpenSettings = onOpenSettings,
         onStartCategory = onStartCategory,
         modifier = modifier,
         exerciseProgress = exerciseProgress,
@@ -149,7 +144,6 @@ fun ProgressRoute(
     viewModel: StatsViewModel,
     workoutRepository: WorkoutRepository,
     settings: Settings,
-    onOpenSettings: () -> Unit,
     onStartCategory: (String) -> Unit,
     modifier: Modifier = Modifier,
     muscleLoadSource: MuscleLoadSource = UnmappedMuscleLoadSource,
@@ -164,7 +158,6 @@ fun ProgressRoute(
     ProgressScreen(
         state = ProgressState(stats = stats, categories = settings.categories, templates = templates),
         onRangeSelected = viewModel::setTimeRange,
-        onOpenSettings = onOpenSettings,
         onStartCategory = onStartCategory,
         modifier = modifier,
         goal = settings.trainingGoal,
@@ -187,7 +180,6 @@ fun ProgressRoute(
 internal fun ProgressContent(
     state: ProgressState,
     onRangeSelected: (TimeRange) -> Unit,
-    onOpenSettings: (() -> Unit)?,
     onStartCategory: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
     exerciseProgress: (@Composable () -> Unit)? = null,
@@ -246,21 +238,8 @@ internal fun ProgressContent(
                     }
                 }
             }
-            if (onStartCategory != null && state.categories.isNotEmpty()) {
+            if (onStartCategory != null && (state.categories.isNotEmpty() || state.templates.isNotEmpty())) {
                 item { PlanSection(state.categories, onStartCategory, state.templates, onStartTemplate, onDeleteTemplate) }
-            }
-            if (onOpenSettings != null) {
-                item {
-                    AppCard(Modifier.fillMaxWidth(), seed = 61) {
-                        NavRow(
-                            title = "Settings",
-                            subtitle = "Units, theme, categories, backup, help, legal",
-                            icon = AppIcon.SETTINGS,
-                            onClick = onOpenSettings,
-                            modifier = Modifier.testTag(PROGRESS_SETTINGS_TAG),
-                        )
-                    }
-                }
             }
             item { Spacer(Modifier.height(tokens.spacing.md)) }
         }
@@ -367,7 +346,7 @@ private fun PlanSection(
         SectionLabel("Plan")
         if (onStartTemplate != null) {
             AppCard(Modifier.fillMaxWidth().testTag(PROGRESS_TEMPLATES_TAG), seed = 53) {
-                Text("Templates", style = tokens.type.small, color = tokens.colors.inkMuted)
+                Text(if (templates.isNotEmpty() && onDeleteTemplate != null) "Templates · Hold to delete" else "Templates", style = tokens.type.small, color = tokens.colors.inkMuted)
                 if (templates.isEmpty()) {
                     Text(
                         "Save a workout as a template from its Finish summary.",

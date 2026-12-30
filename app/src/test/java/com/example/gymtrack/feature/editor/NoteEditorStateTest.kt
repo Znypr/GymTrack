@@ -192,6 +192,23 @@ class NoteEditorStateTest {
         assertEquals("      8x 60 (2'00'')", reopened.texts[2])
     }
 
+    @Test
+    fun `reopen uses latest set even when it was inserted above older sets`() {
+        val d = benchWithTwoSets()
+        d.enter(3)
+        d.typeAndEnter(4, "Row")
+        d.advance(30)
+        d.typeAndEnter(5, "6x 50")
+        d.advance(120)
+        d.state.addSetToExercise(0)
+        d.state.onKeypadInput(TextFieldValue("8x 60"))
+        d.state.onKeypadNext()
+        val reopened = NoteEditorDriver(d.lastSave.toNoteLine(), d.now)
+        reopened.advance(45)
+        reopened.typeAndEnter(reopened.lastIndex, "6x 50")
+        assertEquals("0'45", restLabel(reopened.texts[reopened.lastIndex - 1]))
+    }
+
     // #320 ------------------------------------------------------------------------------------
 
     @Test

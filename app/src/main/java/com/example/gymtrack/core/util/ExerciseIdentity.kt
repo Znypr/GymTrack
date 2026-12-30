@@ -25,6 +25,11 @@ enum class ExerciseAttachment {
     V_BAR,
     EZ_BAR,
     HANDLE,
+    NARROW_NEUTRAL,
+    WRIST_CUFF,
+    ANKLE_CUFF,
+    LOOP_STRAP,
+    LAT_BAR,
     UNKNOWN,
 }
 
@@ -59,6 +64,9 @@ data class ExerciseIdentity(
     val sideMode: ExerciseSideMode = ExerciseSideMode.UNKNOWN,
     val confidence: ExerciseIdentityConfidence = ExerciseIdentityConfidence.LOW,
     val warnings: List<String> = emptyList(),
+    val versaGrips: Boolean = false,
+    val personalName: String? = null,
+    val machineDrive: String? = null,
 ) {
     val baseComparisonKey: String = canonicalId
 
@@ -67,6 +75,9 @@ data class ExerciseIdentity(
         equipment.takeUnless { it == ExerciseEquipment.UNKNOWN }?.name?.lowercase(),
         attachment?.takeUnless { it == ExerciseAttachment.UNKNOWN }?.name?.lowercase(),
         brand?.let(ExerciseIdentityResolver::comparisonToken),
+        machineDrive?.lowercase(),
+        if (versaGrips) "versa-gripps" else null,
+        personalName?.let { "my-" + it.lowercase() },
         sideMode.takeUnless { it == ExerciseSideMode.UNKNOWN }?.name?.lowercase(),
     ).joinToString(":")
 
@@ -102,6 +113,9 @@ fun ExerciseIdentity.variantLabelSpecs(): List<ExerciseVariantLabel> = buildList
     attachment?.displayLabel()?.let { label ->
         add(ExerciseVariantLabel(label, ExerciseVariantLabelKind.ATTACHMENT))
     }
+    machineDrive?.let { add(ExerciseVariantLabel(it, ExerciseVariantLabelKind.EQUIPMENT)) }
+    if (versaGrips) add(ExerciseVariantLabel("Versa Gripps", ExerciseVariantLabelKind.ATTACHMENT))
+    personalName?.let { add(ExerciseVariantLabel(it, ExerciseVariantLabelKind.ATTACHMENT)) }
     when (equipment) {
         ExerciseEquipment.CABLE -> add(ExerciseVariantLabel("Cable", ExerciseVariantLabelKind.EQUIPMENT))
         ExerciseEquipment.DUMBBELL -> add(ExerciseVariantLabel("Dumbbell", ExerciseVariantLabelKind.EQUIPMENT))
@@ -166,14 +180,29 @@ private val equipmentChipWords = mapOf(
     "Handle" to setOf("handle"),
 )
 
-private fun ExerciseAttachment.displayLabel(): String = when (this) {
+internal fun ExerciseAttachment.displayLabel(): String = when (this) {
     ExerciseAttachment.ROPE -> "Rope"
     ExerciseAttachment.STRAIGHT_BAR -> "Straight bar"
     ExerciseAttachment.V_BAR -> "V-bar"
     ExerciseAttachment.EZ_BAR -> "EZ-bar"
     ExerciseAttachment.HANDLE -> "Handle"
+    ExerciseAttachment.NARROW_NEUTRAL -> "Narrow neutral"
+    ExerciseAttachment.WRIST_CUFF -> "Wrist cuff"
+    ExerciseAttachment.ANKLE_CUFF -> "Ankle cuff"
+    ExerciseAttachment.LOOP_STRAP -> "Double-loop strap"
+    ExerciseAttachment.LAT_BAR -> "Wide lat bar"
     ExerciseAttachment.UNKNOWN -> "Attachment"
 }
+
+internal val personalAttachments = listOf(
+    ExerciseAttachment.NARROW_NEUTRAL, ExerciseAttachment.WRIST_CUFF, ExerciseAttachment.ANKLE_CUFF,
+    ExerciseAttachment.LOOP_STRAP, ExerciseAttachment.LAT_BAR,
+)
+// Only consume reserved tags at the end of a heading. Gear names must never act as brands.
+internal const val STACKS = "Independent stacks"
+internal const val PLATES = "Independent plates"
+private val gearSuffix = Regex("""(?: \[(?:$STACKS|$PLATES|Versa Gripps|My: [\p{L} -]{1,24}|${personalAttachments.joinToString("|") { it.displayLabel() }})\])+$""")
+internal fun String.withoutGear() = replace(gearSuffix, "")
 
 object ExerciseIdentityResolver {
     private val whitespaceRegex = Regex("\\s+")
@@ -181,6 +210,7 @@ object ExerciseIdentityResolver {
     private val unilateralTokenRegex = Regex("""(^|\s)(uni|unilateral|single|one arm|one leg)(\s|$)""")
     private val alternatingTokenRegex = Regex("""(^|\s)(alternating|alternate)(\s|$)""")
     private val brandAliases = mapOf(
+        "startrac" to "Star Trac",
         "at" to "Atlantis",
         "atl" to "Atlantis",
         "atlantis" to "Atlantis",
@@ -208,10 +238,12 @@ object ExerciseIdentityResolver {
     private val spacedBrandNames = mapOf(
         "hammer strength" to "Hammer Strength",
         "life fitness" to "Life Fitness",
+        "star trac" to "Star Trac",
         "real leader" to "Realleader",
         "booty builder" to "BootyBuilder",
     )
     private const val MIN_TYPO_LENGTH = 5
+    private val tBarPattern = Regex("""\bt ?bar (?:row(?:ing)?|machine)\b""")
     private val pullDownRegex = Regex("""\bpull down\b""")
     private val latPullRegex = Regex("""\blat pull\b""")
     private val abbreviations = mapOf(
@@ -242,7 +274,7 @@ object ExerciseIdentityResolver {
     private val exerciseWords = setOf(
         "press", "push", "pull", "row", "rowing", "raise", "curl", "extension", "dip", "squat", "leg", "arm",
         "chest", "back", "shoulder", "delt", "biceps", "triceps", "kettlebell", "bench", "incline", "decline",
-        "fly", "butterfly", "crunch", "adductor", "abductor", "calf", "calve", "glute", "hamstring", "quad",
+        "adduction", "abduction", "kneeling", "laying", "fly", "butterfly", "crunch", "adductor", "abductor", "calf", "calve", "glute", "hamstring", "quad",
         "deadlift", "romanian", "stiff", "lunge", "step", "lat", "hack", "seated", "lying", "standing",
         "assisted", "hanging", "hyperextension", "pushdown", "pulldown", "pullup", "pushup", "chinup", "situp",
         "diagonal", "diag", "overhead", "hip", "thrust", "lateral", "side", "rear", "front", "face", "split",
@@ -263,8 +295,10 @@ object ExerciseIdentityResolver {
         brand: String? = null,
         isUnilateral: Boolean = false,
     ): ExerciseIdentity {
-        val rawNormalized = identityText(rawName)
-        val parsedNormalized = identityText(parsedName)
+        val rawBase = rawName.withoutGear()
+        val gear = rawName.removePrefix(rawBase)
+        val rawNormalized = identityText(rawBase)
+        val parsedNormalized = identityText(parsedName.withoutGear())
         val modifierNormalized = identityText(modifier.orEmpty())
         val combined = listOf(rawNormalized, parsedNormalized, modifierNormalized)
             .filter(String::isNotBlank)
@@ -274,7 +308,8 @@ object ExerciseIdentityResolver {
             ?: detectBrand(parsedNormalized)
 
         val equipment = detectEquipment(combined, resolvedBrand)
-        val attachment = detectAttachment(combined, equipment)
+        val attachment = personalAttachments.firstOrNull { "[${it.displayLabel()}]" in gear }
+            ?: detectAttachment(combined, equipment)
         val sideMode = detectSideMode(rawNormalized, modifierNormalized, isUnilateral)
         val warnings = mutableListOf<String>()
 
@@ -299,6 +334,13 @@ object ExerciseIdentityResolver {
             aliases = aliases,
             equipment = equipment,
             attachment = attachment,
+            machineDrive = when {
+                "[$STACKS]" in gear -> STACKS
+                "[$PLATES]" in gear -> PLATES
+                else -> null
+            },
+            versaGrips = "[Versa Gripps]" in gear,
+            personalName = gear.substringAfter("[My: ", "").substringBefore("]").ifBlank { null },
             brand = resolvedBrand,
             sideMode = sideMode,
             confidence = confidence,
@@ -333,6 +375,7 @@ object ExerciseIdentityResolver {
                 warnings += "Ambiguous triceps extension bar wording; could be cable straight-bar extension or lying barbell extension."
                 "Triceps Extension"
             }
+            cleanedCombined.contains("face pull") -> "Face Pull"
             cleanedCombined.contains("triceps pushdown") -> "Triceps Pushdown"
             cleanedCombined.contains("bar triceps pushdown") -> "Triceps Pushdown"
             cleanedCombined.contains("pushdown") && cleanedCombined.contains("triceps") -> "Triceps Pushdown"
@@ -341,29 +384,36 @@ object ExerciseIdentityResolver {
                 "Overhead Triceps Extension"
             }
             cleanedCombined.contains("triceps extension") -> "Triceps Extension"
+            cleanedCombined.contains("incline chest press") -> "Incline Chest Press"
+            cleanedCombined.contains("chest press") -> "Chest Press"
             cleanedCombined.contains("bench press") -> "Bench Press"
             cleanedCombined.contains("hip thrust") -> "Hip Thrust"
             cleanedCombined.contains("lateral raise") -> "Lateral Raise"
             cleanedCombined.contains("lat raise") -> "Lateral Raise"
             cleanedCombined.contains("side raise") -> "Lateral Raise"
-            cleanedCombined.contains("lat pulldown") -> "Lat Pulldown"
+            cleanedCombined.contains("lat pulldown") || cleanedCombined.startsWith("latpull ") -> "Lat Pulldown"
             cleanedCombined.contains("assisted pullup") || cleanedCombined.contains("assisted pull up") -> "Assisted Pull-Up"
             cleanedCombined.contains("pullup") || cleanedCombined.contains("pull up") -> "Pull-Up"
-            cleanedCombined.contains("t bar row") || cleanedCombined.contains("tbar row") || cleanedCombined.contains("tbar rowing") ||
-                cleanedCombined.contains("t bar machine") -> "T-Bar Row"
+            tBarPattern.containsMatchIn(cleanedCombined) -> "T-Bar Row"
             cleanedCombined.contains("diag rowing") || cleanedCombined.contains("diagonal rowing") -> "Diagonal Row"
             cleanedCombined.contains("rear delt row") -> "Rear Delt Row"
+            cleanedCombined.startsWith("rowing ") -> "Row"
             cleanedCombined == "row" || cleanedCombined.contains(" row") -> "Row"
             cleanedCombined.contains("rear delt") || cleanedCombined.contains("rear fly") -> "Rear Delt Fly"
-            cleanedCombined == "butterfly" || cleanedCombined.contains("butterfly") -> "Pec Deck"
+            cleanedCombined.contains("pec deck") || cleanedCombined.contains("butterfly") -> "Pec Deck"
             cleanedCombined == "fly" || cleanedCombined.contains(" fly") -> "Chest Fly"
-            cleanedCombined.contains("seated hamstring") -> "Seated Leg Curl"
+            listOf("seated hamstring", "hamstring seated", "seated leg curl").any(cleanedCombined::contains) -> "Seated Leg Curl"
+            listOf("standing hamstring", "standing leg curl").any(cleanedCombined::contains) -> "Standing Leg Curl"
+            listOf("kneeling hamstring", "kneeling leg curl").any(cleanedCombined::contains) -> "Kneeling Leg Curl"
+            listOf("laying hamstring", "hamstring laying", "lying hamstring", "lying leg curl", "prone leg curl")
+                .any(cleanedCombined::contains) -> "Lying Leg Curl"
+            cleanedCombined.contains("abdominal crunch") -> "Abdominal Crunch"
             cleanedCombined.contains("leg extension") -> "Leg Extension"
             cleanedCombined.contains("leg press") -> "Leg Press"
             cleanedCombined.contains("reverse hack squat") -> "Reverse Hack Squat"
             cleanedCombined.contains("hack squat") -> "Hack Squat"
-            cleanedCombined.contains("adductor") -> "Hip Adduction"
-            cleanedCombined.contains("abductor") -> "Hip Abduction"
+            cleanedCombined.contains("adductor") || cleanedCombined.contains("hip adduction") -> "Hip Adduction"
+            cleanedCombined.contains("abductor") || cleanedCombined.contains("hip abduction") -> "Hip Abduction"
             cleanedCombined.contains("calve machine") || cleanedCombined.contains("calf machine") ||
                 cleanedCombined.contains("calf raise") -> "Calf Raise"
             cleanedCombined.contains("dip machine") -> "Machine Dip"
@@ -408,7 +458,7 @@ object ExerciseIdentityResolver {
 
     private fun detectAttachment(combined: String, equipment: ExerciseEquipment): ExerciseAttachment? = when {
         equipment == ExerciseEquipment.BARBELL -> null
-        combined.contains("t bar row") || combined.contains("t bar machine") -> null
+        tBarPattern.containsMatchIn(combined) -> null
         combined.contains("rope") -> ExerciseAttachment.ROPE
         combined.contains("v bar") || combined.contains("vbar") -> ExerciseAttachment.V_BAR
         combined.contains("ez bar") || combined.contains("ezbar") -> ExerciseAttachment.EZ_BAR

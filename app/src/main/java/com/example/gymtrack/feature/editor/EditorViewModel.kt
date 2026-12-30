@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import com.example.gymtrack.feature.editor.guardrail.SetHistory
 import com.example.gymtrack.feature.suggest.SuggestionHistory
-import com.example.gymtrack.feature.suggest.buildSuggestionHistory
+import com.example.gymtrack.feature.suggest.EquipmentHistoryBuilder
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -148,7 +148,13 @@ class EditorViewModel(
         viewModelScope.launch {
             val history = runCatching {
                 val notes = noteRepo.getAllNotes().first()
-                withContext(Dispatchers.Default) { SetHistory.build(notes, excludeTimestamp, defaultUnit.storageValue) }
+                val rows = runCatching { workoutRepo.coachingSets(excludeTimestamp) }.getOrDefault(emptyList())
+                withContext(Dispatchers.Default) {
+                    val builder = EquipmentHistoryBuilder(rows)
+                    val guard = SetHistory.build(notes, excludeTimestamp, defaultUnit.storageValue, onParsed = builder::add)
+                    _suggestionHistory.value = builder.build()
+                    guard
+                }
             }.getOrElse { error ->
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 SetHistory.EMPTY
@@ -157,32 +163,14 @@ class EditorViewModel(
         }
     }
 
+    internal suspend fun guideContext(): GuideContext = withContext(Dispatchers.IO) {
+        GuideContext(workoutRepo.weeklyMuscleSummary(), workoutRepo.editorMappings())
+    }
+
     private val _suggestionHistory = MutableStateFlow<SuggestionHistory?>(null)
 
     /** Last sessions per exercise for the history pill (#308), from the derived `exercise_recent` index. */
     val suggestionHistory = _suggestionHistory.asStateFlow()
-    private var suggestionsRequested = false
-
-    /**
-     * Loads the recent sessions of every exercise once per editor, off the main thread (#307
-     * budgets): Enter and the pill only read this snapshot. Only workouts that started before
-     * [beforeTimestamp] count. A failure leaves it empty: no pill, nothing else changes.
-     */
-    fun loadSuggestionHistory(beforeTimestamp: Long) {
-        if (suggestionsRequested) return
-        suggestionsRequested = true
-        viewModelScope.launch {
-            val history = runCatching {
-                val rows = workoutRepo.recentSessionsForAllExercises()
-                withContext(Dispatchers.Default) { buildSuggestionHistory(rows, beforeTimestamp) }
-            }.getOrElse { error ->
-                if (error is kotlinx.coroutines.CancellationException) throw error
-                SuggestionHistory.EMPTY
-            }
-            _suggestionHistory.value = history
-        }
-    }
-
     fun clearSaveError() {
         _saveError.value = null
     }

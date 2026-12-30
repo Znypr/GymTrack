@@ -1,6 +1,10 @@
 package com.example.gymtrack
 
 import android.os.Bundle
+import android.widget.Toast
+import com.example.gymtrack.core.data.TargetedCompletion
+import com.example.gymtrack.core.timer.NoteTimerStore
+import kotlinx.coroutines.flow.first
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -19,8 +23,30 @@ import com.example.gymtrack.core.data.transition.CanonicalImportRunner
 import com.example.gymtrack.core.ui.theme.GymTrackTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private suspend fun repairReviewedSessions(db: NoteDatabase) {
+        val prefs = getSharedPreferences("history_repair", MODE_PRIVATE)
+        val message = try {
+            if (TargetedCompletion.ASSET !in assets.list("").orEmpty()) return
+            val keys = assets.open(TargetedCompletion.ASSET).bufferedReader().use { it.readLines().toSet() }
+            val key = keys.sorted().joinToString().hashCode().toString()
+            if (prefs.getBoolean(key, false)) return
+            val active = NoteTimerStore.observe(applicationContext).first().activeNoteTimestamp
+            val count = TargetedCompletion.apply(db, keys, active)
+            if (active == null || db.noteDao().getById(active)?.let { TargetedCompletion.fingerprint(it) in keys } != true) {
+                prefs.edit().putBoolean(key, true).apply()
+            }
+            "Finished $count of ${keys.size} reviewed workouts. Active, edited or already finished sessions were skipped."
+        } catch (error: Exception) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            Log.e("HistoryRepair", "Could not finish reviewed sessions", error)
+            "History repair failed. It will retry next launch."
+        }
+        withContext(Dispatchers.Main) { Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show() }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -39,7 +65,13 @@ class MainActivity : ComponentActivity() {
             onLoadError = { error -> Log.e("Settings", "Could not read stored settings", error) },
         )
         settingsSession.start()
+        lifecycleScope.launch(Dispatchers.IO) {
+            com.example.gymtrack.core.data.AssistantFile.observe(applicationContext, db.canonicalWorkoutDao())
+        }
 
+        lifecycleScope.launch(Dispatchers.IO) {
+            com.example.gymtrack.core.backup.RollingBackups.observe(applicationContext, db, backupRepository)
+        }
         setContent {
             LaunchedEffect(Unit) {
                 withContext(Dispatchers.IO) {
@@ -52,6 +84,7 @@ class MainActivity : ComponentActivity() {
                         .onFailure { error ->
                             Log.e("CanonicalImport", "Canonical workout import failed", error)
                         }
+                    if (BuildConfig.BUILD_TYPE == "releaseCheck") repairReviewedSessions(db)
                 }
             }
 

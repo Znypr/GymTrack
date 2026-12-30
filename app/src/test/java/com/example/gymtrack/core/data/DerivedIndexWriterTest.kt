@@ -27,6 +27,19 @@ class DerivedIndexWriterTest {
     private val curl = listOf(row(2, 12f, 12), row(2, 12f, 10))
 
     @Test
+    fun individualClocksKeepWarmupsGroupedAndPreferMeasuredRest() {
+        val parser = com.example.gymtrack.core.util.WorkoutParser()
+        val sets = parser.parseWorkout(
+            "Bench Press\n      8x 20\n      8x 80\n\nBench Press\n      8x 20",
+            rowMetadata = "0'00\tb\n1'00\tb\n3'00\tb\t100000\t130000\t90000\n\tb\n4'00\tb\n5'00\tb",
+        )
+        val rows = sets.map { row(1, it.weight, it.reps, header = it.absoluteTime) }
+        val classified = DerivedIndexWriter.classify(rows, sets.map { it.rowOffsetSeconds }, parsed = sets)
+        assertEquals(listOf("WARMUP", "WORKING", "WORKING"), classified.map { it.setType })
+        assertEquals(listOf(null, 90, null), classified.map { it.restSeconds })
+    }
+
+    @Test
     fun classifyFillsTypeSourceAndRest() {
         val classified = DerivedIndexWriter.classify(bench + curl, offsets = listOf(60, 150, 330, 480, 700, 760))
         assertEquals(

@@ -128,7 +128,7 @@ fun classifySetTypes(sets: List<UnitResolvedSet>): List<UnitResolvedSet> {
         sets.map { resolved ->
             val set = resolved.set
             SetTypeInput(
-                blockKey = StatsBlockKey(set.exerciseName, set.modifier, set.brand, set.absoluteTime, set.relativeTime),
+                blockKey = set.headerIndex ?: StatsBlockKey(set.exerciseName, set.modifier, set.brand, set.headerAbsolute, set.headerRelative),
                 loadKg = convertWeight(set.weight.toDouble(), resolved.unit ?: WeightUnit.KG, WeightUnit.KG),
                 reps = set.reps,
                 isTimed = set.durationSeconds != null,

@@ -69,7 +69,10 @@ import com.example.gymtrack.feature.finish.FinishSummarySheet
 import com.example.gymtrack.feature.finish.buildFinishSummary
 import com.example.gymtrack.feature.stats.rememberTodayNotTrainedLine
 import com.example.gymtrack.feature.stats.ProgressRoute
+import com.example.gymtrack.feature.home.autoFinish
 import com.example.gymtrack.feature.home.activeWorkoutInfo
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.gymtrack.feature.home.decideWorkoutStart
 import com.example.gymtrack.feature.home.orphanPrompt
 import com.example.gymtrack.feature.home.screenBackground
@@ -86,7 +89,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val CURRENT_DATABASE_SCHEMA_VERSION = 10
+private const val CURRENT_DATABASE_SCHEMA_VERSION = com.example.gymtrack.core.data.NOTE_DATABASE_VERSION
 
 @Composable
 fun NavigationHost(
@@ -128,6 +131,10 @@ fun NavigationHost(
     val onTab = currentRoute in AppRoutes.TABS
     val active = activeWorkoutInfo(timer, notes) { it in finished }
 
+    if (BuildConfig.BUILD_TYPE == "releaseCheck") {
+        com.example.gymtrack.feature.updates.UpdatePrompt(onTab && active == null && loadedNotes != null)
+    }
+
     var pendingStart by remember { mutableStateOf<PendingStart?>(null) }
     // Workout whose Finish summary sheet is showing (survives rotation).
     val muscleLoadSource = remember(workoutRepository) { RepositoryMuscleLoadSource(workoutRepository) }
@@ -143,6 +150,7 @@ fun NavigationHost(
         homeViewModel.clearLegacyCsvImportSummary()
     }
 
+    var showRestore by rememberSaveable { mutableStateOf(false) }
     fun openTab(route: String) {
         navController.navigate(route) {
             popUpTo(AppRoutes.TODAY) { saveState = true }
@@ -173,9 +181,44 @@ fun NavigationHost(
         }
     }
 
+    val automatic = remember(active, timer) { active?.note?.autoFinish(timer) }
+    var completing by remember { mutableStateOf(false) }
+
+    fun completeActive(note: NoteLine, lastSet: Long, then: () -> Unit = {}) {
+        if (completing) return
+        completing = true
+        scope.launch {
+            try {
+                if (workoutRepository.completeIfUnchanged(note, settings.defaultWeightUnit, lastSet)) {
+                    NoteTimerStore.stop(appContext, note.timestamp)
+                    then()
+                }
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                Toast.makeText(context, "Could not finish workout. Your saved sets are still here.", Toast.LENGTH_LONG).show()
+            } finally {
+                completing = false
+            }
+        }
+    }
+
+    // Recheck the wall clock on resume. No background service or per-second database traffic.
+    LaunchedEffect(backStackEntry, automatic, active, pendingStart) {
+        val entry = backStackEntry ?: return@LaunchedEffect
+        if (!onTab || automatic == null || active == null || pendingStart != null) return@LaunchedEffect
+        entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            kotlinx.coroutines.delay((automatic.deadline - AppClock.nowMillis()).coerceAtLeast(0L))
+            completeActive(active.note, automatic.lastSet)
+        }
+    }
+
     /** Every Start passes here, so no workout silently loses the timer (#293). */
     fun requestStart(category: Category?, prefill: String = "") {
-        if (loadedNotes == null) return
+        if (loadedNotes == null || completing) return
+        if (automatic != null && active != null) {
+            completeActive(active.note, automatic.lastSet) { beginWorkout(category, prefill) }
+            return
+        }
         val activeTimestamp = timer.activeNoteTimestamp
         val activeNote = notes.firstOrNull { it.timestamp == activeTimestamp }
         when (
@@ -245,7 +288,7 @@ fun NavigationHost(
                     onStartTemplate = ::startTemplate,
                     onOpen = { note -> openWorkout(note.timestamp) },
                     onSeeAll = { openTab(AppRoutes.HISTORY) },
-                    onRestoreBackup = { navController.navigate(AppRoutes.SETTINGS) },
+                    onRestoreBackup = { showRestore = true; openTab(AppRoutes.SETTINGS) },
                     notTrainedLine = rememberTodayNotTrainedLine(muscleLoadSource, notes.size to notes.firstOrNull()?.timestamp),
                 )
             }
@@ -306,7 +349,6 @@ fun NavigationHost(
                     viewModel = retainedStatsViewModel,
                     workoutRepository = workoutRepository,
                     settings = settings,
-                    onOpenSettings = { navController.navigate(AppRoutes.SETTINGS) },
                     onStartCategory = { name ->
                         requestStart(settings.categories.firstOrNull { it.name == name })
                     },
@@ -510,7 +552,6 @@ fun NavigationHost(
                 SettingsScreen(
                     settings = settings,
                     onUpdate = onSettingsUpdate,
-                    onBack = { navController.popBackStack() },
                     onCreateBackup = {
                         createBackupLauncher.launch(backupFileName("ZnyprFit-backup"))
                     },
@@ -520,6 +561,8 @@ fun NavigationHost(
                         )
                     },
                     dataOperationInProgress = operationInProgress,
+                    showRestore = showRestore,
+                    onRestoreShown = { showRestore = false },
                 )
 
                 val restoreUri = pendingRestoreUri
@@ -546,7 +589,7 @@ fun NavigationHost(
                 active = active,
                 timer = timer,
                 settings = settings,
-                onResume = ::openWorkout,
+                onResume = { if (!completing) openWorkout(it) },
                 onSelectTab = ::openTab,
             )
         }

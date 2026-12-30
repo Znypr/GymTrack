@@ -115,14 +115,24 @@ fun HistoryScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     val filter = HistoryFilter(query, categoryFilter, newestFirst)
-    val visible = remember(notes, filter) { filterHistory(notes, filter) }
+    var unfinishedOnly by rememberSaveable { mutableStateOf(false) }
+    val visible = remember(notes, filter, unfinishedOnly, finishedTimestamps) {
+        val matches = filterHistory(notes, filter)
+        if (unfinishedOnly) matches.filterNot { it.timestamp in finishedTimestamps } else matches
+    }
     val zone = remember { ZoneId.systemDefault() }
     val sections = remember(visible, zone) { groupByMonth(visible, zone) }
-    val selected = remember(notes, selectedIds) {
+    var selecting by rememberSaveable { mutableStateOf(false) }
+    val selected = remember(visible, selectedIds) {
         val ids = selectedIds.toSet()
-        notes.filterTo(LinkedHashSet()) { it.timestamp in ids }
+        visible.filterTo(LinkedHashSet()) { it.timestamp in ids }
     }
-    val selectionMode = selected.isNotEmpty()
+    val selectionMode = selected.isNotEmpty() || (selecting && visible.isNotEmpty())
+    val allSelected = selected.size == visible.size
+    fun clearSelection() {
+        selecting = false
+        selectedIds = emptyList()
+    }
     val dayFormatter = remember { DateTimeFormatter.ofPattern("EEE d", Locale.getDefault()) }
     val monthFormatter = remember { DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()) }
     val chipCategories = remember(settings.categories, notes) { chipCategories(settings.categories, notes) }
@@ -131,7 +141,7 @@ fun HistoryScreen(
         selectedIds = if (note.timestamp in selectedIds) selectedIds - note.timestamp else selectedIds + note.timestamp
     }
 
-    BackHandler(enabled = selectionMode) { selectedIds = emptyList() }
+    BackHandler(enabled = selectionMode) { clearSelection() }
 
     // #292: every delete can be undone until the snackbar goes away.
     LaunchedEffect(pendingDelete?.id) {
@@ -158,7 +168,7 @@ fun HistoryScreen(
                 TextButton(onClick = {
                     confirmDeleteAll = null
                     onDelete(toDelete)
-                    selectedIds = emptyList()
+                    clearSelection()
                 }) { Text("Delete all", color = c.error) }
             },
             dismissButton = { TextButton(onClick = { confirmDeleteAll = null }) { Text("Cancel") } },
@@ -216,28 +226,31 @@ fun HistoryScreen(
         if (selectionMode) {
             SelectionBar(
                 count = selected.size,
-                allSelected = selected.size == notes.size,
+                allSelected = allSelected,
                 canMarkFinished = selected.all { canMarkFinished(it, it.timestamp in finishedTimestamps) },
                 onSelectAll = {
-                    selectedIds = if (selected.size == notes.size) emptyList() else visible.map { it.timestamp }
+                    selectedIds = if (allSelected) emptyList() else visible.map { it.timestamp }
                 },
-                onClear = { selectedIds = emptyList() },
+                onClear = { clearSelection() },
                 onDelete = {
                     if (deleteNeedsConfirmation(selected, notes)) {
                         confirmDeleteAll = selected
                     } else {
                         onDelete(selected)
-                        selectedIds = emptyList()
+                        clearSelection()
                     }
                 },
-                onExport = { onExport(selected) { selectedIds = emptyList() } },
+                onExport = { onExport(selected) { clearSelection() } },
                 onMarkFinished = {
                     onMarkFinished(selected)
-                    selectedIds = emptyList()
+                    clearSelection()
                 },
             )
         } else {
             Controls(
+                unfinishedOnly = unfinishedOnly,
+                onToggleUnfinished = { unfinishedOnly = !unfinishedOnly },
+                onSelect = if (visible.isEmpty()) null else ({ selecting = true }),
                 chipCategories = chipCategories,
                 categoryFilter = categoryFilter,
                 onCategory = { categoryFilter = it },
@@ -267,6 +280,9 @@ internal fun chipCategories(settingsCategories: List<Category>, notes: List<Note
 
 @Composable
 private fun Controls(
+    unfinishedOnly: Boolean,
+    onToggleUnfinished: () -> Unit,
+    onSelect: (() -> Unit)?,
     chipCategories: List<Category>,
     categoryFilter: String?,
     onCategory: (String?) -> Unit,
@@ -290,9 +306,15 @@ private fun Controls(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             item(key = "all") {
-                FilterChip(label = "All", selected = categoryFilter == null, onClick = { onCategory(null) }, testTag = historyCategoryChipTestTag(null))
+                FilterChip(label = "All", selected = categoryFilter == null && !unfinishedOnly, onClick = {
+                    onCategory(null)
+                    if (unfinishedOnly) onToggleUnfinished()
+                }, testTag = historyCategoryChipTestTag(null))
             }
-            items(chipCategories, key = { it.name.trim().lowercase() }) { category ->
+            item(key = "unfinished") {
+                FilterChip("Unfinished", unfinishedOnly, onToggleUnfinished, "history-unfinished")
+            }
+            items(chipCategories, key = { "category-" + it.name.trim().lowercase() }) { category ->
                 FilterChip(
                     label = category.name,
                     selected = categoryFilter.equals(category.name, ignoreCase = true),
@@ -336,6 +358,7 @@ private fun Controls(
                 onClick = onToggleSort,
                 modifier = Modifier.testTag(HISTORY_SORT_TEST_TAG),
             )
+            if (onSelect != null) TextAction("Select", onClick = onSelect, color = c.action)
         }
     }
 }
@@ -412,16 +435,20 @@ private fun SelectionBar(
             Modifier.fillMaxWidth().padding(horizontal = tokens.spacing.xs),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
-            TextAction("Delete", onClick = onDelete, color = c.error, modifier = Modifier.testTag(HISTORY_DELETE_TEST_TAG))
-            TextAction("Export", onClick = onExport, modifier = Modifier.testTag(HISTORY_EXPORT_TEST_TAG))
-            if (canMarkFinished) {
-                TextAction(
-                    "Mark finished",
-                    onClick = onMarkFinished,
-                    color = c.action,
-                    bold = true,
-                    modifier = Modifier.testTag(HISTORY_MARK_FINISHED_TEST_TAG),
-                )
+            if (count == 0) {
+                Text("Tap workouts to export, finish or delete", style = tokens.type.small, color = c.inkMuted)
+            } else {
+                TextAction("Delete", onClick = onDelete, color = c.error, modifier = Modifier.testTag(HISTORY_DELETE_TEST_TAG))
+                TextAction("Export", onClick = onExport, modifier = Modifier.testTag(HISTORY_EXPORT_TEST_TAG))
+                if (canMarkFinished) {
+                    TextAction(
+                        "Mark finished",
+                        onClick = onMarkFinished,
+                        color = c.action,
+                        bold = true,
+                        modifier = Modifier.testTag(HISTORY_MARK_FINISHED_TEST_TAG),
+                    )
+                }
             }
         }
     }

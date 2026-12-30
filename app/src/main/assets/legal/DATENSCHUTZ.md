@@ -9,10 +9,12 @@ Diese Erklärung gilt für die Android-App **ZnyprFit** (Paket `app.znypr.gymtra
 ## Kurzfassung
 
 - ZnyprFit funktioniert **offline**. Kein Konto, keine Werbung, keine Analyse, kein Tracking.
-- Die App hat **keine Internet-Berechtigung**. Sie kann deine Daten weder an uns noch an andere senden.
-- Deine Trainings bleiben **auf deinem Handy**. Wir als Entwickler erhalten sie nie.
+- Die Play-Version hat **keine Internet-Berechtigung**. Die separate Testversion Release Check sucht beim Öffnen höchstens einmal täglich auf GitHub Releases nach Updates. Eine manuelle Suche ist jederzeit möglich. GitHub erhält Verbindungsdaten wie deine IP-Adresse. Trainings- und Reparaturdaten werden nicht übermittelt. Die automatische Suche lässt sich in den Einstellungen deaktivieren. Android fragt vor der Installation nach. Ein von dir gewählter Dateianbieter kann Exporte online synchronisieren.
+- Die App speichert deine Trainings lokal. Du kannst eine automatische Zusammenfassung aktivieren. Wir als Entwickler erhalten sie nicht.
 - Android kann deine Daten in **deinem eigenen Google-Konto** sichern (automatische Sicherung). Du kannst das ausschalten.
 - Du kannst Backup- und CSV-Dateien exportieren. Diese Dateien gehören dir, und du entscheidest, wohin sie gehen.
+
+Wenn sich abgeschlossene Trainings ändern, speichert die App automatisch bis zu sieben vollständige Sicherungen im privaten Gerätespeicher. Sie können Notizen und gelöschte Einträge enthalten. Unter Einstellungen → Daten kannst du die Sicherungen pausieren. Die Deinstallation löscht lokale Kopien. Exportiere Sicherungen separat zum Schutz bei Geräteverlust. Optionale Anstrengungsangaben und Gerätevergleiche werden lokal verarbeitet. Je nach Android-Einstellung kann der optionale Sperrbildschirm-Timer vorgeschlagene Wiederholungen und Gewichte in Benachrichtigungen anzeigen.
 
 ## 1. Verantwortlicher
 
@@ -64,6 +66,12 @@ In den Einstellungen der App kannst du ein Backup in einer Datei (`.gymtrack-bac
 - Sie sind **nicht verschlüsselt**. Wer die Datei hat, kann sie lesen.
 - Du entscheidest, wo du sie speicherst oder wohin du sie sendest (z. B. Handyspeicher, Cloud-Speicher, Messenger). Dort gelten die jeweiligen Datenschutzbestimmungen. ZnyprFit lädt sie nicht selbst irgendwohin hoch.
 - Bewahre sie sicher auf und lösche Kopien, die du nicht mehr brauchst.
+
+### Optionale Trainingsübersicht für Assistenten
+
+Die Funktion ist standardmäßig ausgeschaltet. Unter Settings → Data → Assistant summary kannst du eine neue Textdatei auswählen. Die App aktualisiert sie beim Öffnen und bei Änderungen am abgeschlossenen Trainingsverlauf. Sie enthält die letzten 90 abgeschlossenen Trainings mit Datum, Uhrzeiten, Kategorien, Übungsnamen, Anzahl der Sätze und besten Sätzen. Freitextnotizen und Sicherungskopien sind ausgeschlossen. Die Zugriffsberechtigung bleibt auf diesem Gerät.
+
+Ein Anbieter wie Google Drive kann die Datei hochladen. Personen und verbundene Assistenten mit Zugriff können die Datei gemäß ihren eigenen Bedingungen lesen. Wähle einen privaten Ordner. Beim Ausschalten gibt die App den Schreibzugriff auf und beendet die Aktualisierungen. Lösche die Datei bei Bedarf separat beim Anbieter.
 
 ## 6. Kontakt per E-Mail
 

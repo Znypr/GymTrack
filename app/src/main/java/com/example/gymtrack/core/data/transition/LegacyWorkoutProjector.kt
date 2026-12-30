@@ -107,8 +107,8 @@ internal class LegacyWorkoutProjector(
                 equipmentBrand = brands.firstOrNull(),
                 startedAtOffsetSeconds = headerOffset,
                 startedAt = headerOffset?.let { note.timestamp + it * 1000L },
-                legacyRelativeTimeText = parsedSets.firstOrNull()?.relativeTime,
-                legacyAbsoluteTimeText = block.header.elapsedText.takeIf(String::isNotBlank) ?: parsedSets.firstOrNull()?.absoluteTime,
+                legacyRelativeTimeText = parsedSets.firstOrNull()?.headerRelative,
+                legacyAbsoluteTimeText = block.header.elapsedText.takeIf(String::isNotBlank) ?: parsedSets.firstOrNull()?.headerAbsolute,
             )
 
             parsedSets.forEachIndexed { setPosition, parsedSet ->

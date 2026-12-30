@@ -1,6 +1,7 @@
 package com.example.gymtrack.core.data
 
 import androidx.room.Room
+import com.example.gymtrack.core.data.repository.toDomainModel
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.gymtrack.core.time.AppClock
@@ -85,6 +86,66 @@ class WorkoutRepositoryEditedWorkoutTest {
         repository.saveEditedWorkout(note(weight = "82.5"), WeightUnit.KG)
 
         assertEquals(listOf(82.5f, 82.5f), database.setDao().getAllForBackup().map { it.weight })
+    }
+
+    @Test
+    fun assistantRowsFollowFinishEditAndDeleteAndOmitDrafts() = runBlocking<Unit> {
+        val repository = WorkoutRepository(database)
+        val rows = database.canonicalWorkoutDao().observeAssistantRows()
+        repository.saveEditedWorkout(note("40"))
+        assertEquals(0, rows.first().size)
+        repository.saveCompletedWorkout(note("50"))
+        assertEquals(listOf(50.0, 50.0), rows.first().map { it.weight })
+        repository.saveEditedWorkout(note("55"))
+        assertEquals(listOf(55.0, 55.0), rows.first().map { it.weight })
+        repository.deleteWorkout(note("55"))
+        assertEquals(0, rows.first().size)
+    }
+
+    @Test
+    fun assistantRowsRecogniseLegacyCompletionOnlyWhileDerivedSetsExist() = runBlocking<Unit> {
+        WorkoutRepository(database).saveCompletedWorkout(note("50"))
+        database.openHelper.writableDatabase.execSQL("UPDATE workouts SET status = 'PARTIAL'")
+        val rows = database.canonicalWorkoutDao().observeAssistantRows()
+        assertEquals(2, rows.first().size)
+        database.setDao().deleteSetsForWorkout(START)
+        assertEquals(0, rows.first().size)
+    }
+
+    @Test
+    fun automaticEndRejectsStaleSnapshotsAndDoesNotIncludeIdleTime() = runBlocking<Unit> {
+        val repo = WorkoutRepository(database)
+        val current = note("55")
+        database.noteDao().insert(current)
+        now += 90 * 60_000L
+        val lastSet = START + 3070_000L
+        assertEquals(false, repo.completeIfUnchanged(note("50").toDomainModel(), WeightUnit.KG, lastSet))
+        assertEquals(false, repo.isCompleted(START))
+        assertEquals(true, repo.completeIfUnchanged(current.toDomainModel(), WeightUnit.KG, lastSet))
+        assertEquals(mapOf(START to lastSet), repo.observeFinishTimes().first())
+        assertEquals(listOf(55f, 55f), database.setDao().getAllForBackup().map { it.weight })
+        assertEquals(true, repo.completeIfUnchanged(current.toDomainModel(), WeightUnit.KG, lastSet))
+        assertEquals(1, database.trainingSummaryOutboxDao().getPending().size)
+        repo.deleteWorkout(current)
+        assertEquals(false, repo.completeIfUnchanged(current.toDomainModel(), WeightUnit.KG, lastSet))
+    }
+
+    @Test
+    fun reviewedCompletionPreservesNewerDraftAndOnlyRunsOnce() = runBlocking<Unit> {
+        val repo = WorkoutRepository(database)
+        val old = note("55")
+        val newer = old.copy(timestamp = START + 86_400_000)
+        repo.saveEditedWorkout(old)
+        repo.saveEditedWorkout(newer)
+        val reviewed = setOf(TargetedCompletion.fingerprint(old))
+        assertEquals(0, TargetedCompletion.apply(database, reviewed, START))
+        assertEquals(0, TargetedCompletion.apply(database, setOf(TargetedCompletion.fingerprint(note("70"))), null))
+        assertEquals(1, TargetedCompletion.apply(database, reviewed, null))
+        assertEquals(0, TargetedCompletion.apply(database, reviewed, null))
+        assertEquals(newer, database.noteDao().getById(newer.timestamp))
+        assertEquals(false, repo.isCompleted(newer.timestamp))
+        assertEquals(listOf(55f, 55f), database.setDao().getAllForBackup().map { it.weight })
+        assertEquals(mapOf(START to START + 3070_000L), repo.observeFinishTimes().first())
     }
 
     private fun note(weight: String) = NoteEntity(

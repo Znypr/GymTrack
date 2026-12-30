@@ -22,18 +22,32 @@ private fun flagFromStorageCode(value: String?): ExerciseFlag = when (value?.tri
     else -> ExerciseFlag.BILATERAL
 }
 
+/** Optional measured timing, stored with its row so insertion, deletion and undo keep it attached. */
+data class SetTiming(val startMillis: Long, val endMillis: Long?, val restMillis: Long?) {
+    val workMillis: Long? get() = endMillis?.minus(startMillis)
+}
+
+enum class Effort { EASY, STEADY, HARD }
+
 data class NoteRowMetadata(
     val absoluteTime: String = "",
     val flag: ExerciseFlag = ExerciseFlag.BILATERAL,
+    val timing: SetTiming? = null,
+    val effort: Effort? = null,
 )
 
 fun parseNoteText(
     text: String,
     rowMetadata: String? = null,
+): Triple<List<String>, List<String>, List<ExerciseFlag>> =
+    parseNoteTextWithMetadata(text, parseNoteRowMetadata(rowMetadata?.takeIf(String::isNotBlank)))
+
+internal fun parseNoteTextWithMetadata(
+    text: String,
+    metadataRows: List<NoteRowMetadata>,
 ): Triple<List<String>, List<String>, List<ExerciseFlag>> {
-    if (!rowMetadata.isNullOrBlank()) {
+    if (metadataRows.isNotEmpty()) {
         val visibleLines = if (text.isEmpty()) emptyList() else text.split('\n')
-        val metadataRows = parseNoteRowMetadata(rowMetadata)
         return Triple(
             visibleLines,
             visibleLines.mapIndexed { index, _ -> metadataRows.getOrNull(index)?.absoluteTime.orEmpty() },
@@ -89,20 +103,35 @@ private fun parseLegacyNoteText(text: String): Triple<List<String>, List<String>
     return Triple(body, absCol, flagCol)
 }
 
-fun buildNoteRowMetadata(times: List<String>, flags: List<ExerciseFlag>): String {
+fun buildNoteRowMetadata(
+    times: List<String>,
+    flags: List<ExerciseFlag>,
+    timings: List<SetTiming?> = emptyList(),
+    efforts: List<Effort?> = emptyList(),
+): String {
     val count = maxOf(times.size, flags.size)
     return (0 until count).joinToString("\n") { index ->
         val absoluteTime = times.getOrNull(index).orEmpty()
         val flag = flags.getOrNull(index) ?: ExerciseFlag.BILATERAL
-        absoluteTime + ROW_METADATA_SEPARATOR + flag.toStorageCode()
+        val base = absoluteTime + ROW_METADATA_SEPARATOR + flag.toStorageCode()
+        val timing = timings.getOrNull(index)
+        val effort = efforts.getOrNull(index)
+        val fields = if (timing == null && effort == null) base else
+            listOf(base, timing?.startMillis ?: "", timing?.endMillis ?: "", timing?.restMillis ?: "").joinToString("\t")
+        if (effort == null) fields else fields + "\t" + effort.name
     }
 }
 
 fun parseNoteRowMetadata(rowMetadata: String?): List<NoteRowMetadata> {
     if (rowMetadata.isNullOrEmpty()) return emptyList()
     return rowMetadata.split('\n').map { row ->
-        val parts = row.split(ROW_METADATA_SEPARATOR, limit = 2)
+        val parts = row.split(ROW_METADATA_SEPARATOR)
+        val start = parts.getOrNull(2)?.toLongOrNull()?.takeIf { it > 0 }
+        val end = parts.getOrNull(3)?.toLongOrNull()
+        val rest = parts.getOrNull(4)?.toLongOrNull()?.takeIf { it >= 0 }
         NoteRowMetadata(
+            effort = parts.getOrNull(5)?.let { label -> Effort.entries.find { it.name == label } },
+            timing = if (start != null && (end == null || end >= start)) SetTiming(start, end, rest) else null,
             absoluteTime = parts.getOrNull(0).orEmpty(),
             flag = flagFromStorageCode(parts.getOrNull(1)),
         )

@@ -1,5 +1,7 @@
 package com.example.gymtrack.core.data
 
+import com.example.gymtrack.core.data.repository.toDomainModel
+
 import com.example.gymtrack.core.time.AppClock
 import com.example.gymtrack.core.muscle.Muscle
 import com.example.gymtrack.core.muscle.MuscleExerciseRef
@@ -52,6 +54,8 @@ class WorkoutRepository(
     private val parser = WorkoutParser()
     private val canonicalProjector = LegacyWorkoutProjector()
     private val summaryBuilder = TrainingSummaryBuilder()
+
+    internal suspend fun coachingSets(before: Long) = setDao.coachingSets(before)
 
     fun getAllExercises(): Flow<List<ExerciseEntity>> {
         return exerciseDao.getAllExercises()
@@ -214,6 +218,7 @@ class WorkoutRepository(
             val classified = DerivedIndexWriter.classify(
                 rows = unclassified,
                 offsets = sets.map { it.rowOffsetSeconds },
+                parsed = sets,
                 overrides = positionKeys(unclassified).map { userTypes[it] },
             )
             setDao.replaceSetsForWorkout(workoutId, classified)
@@ -242,7 +247,10 @@ class WorkoutRepository(
                 }
             }
             // Rest does not depend on the type; keep what was stored.
-            val reclassified = DerivedIndexWriter.classify(rows = rows, overrides = overrides)
+            val parsed = noteDao.getById(workoutTimestamp)?.let {
+                parser.parseWorkout(it.text, rowMetadata = it.rowMetadata).takeIf { sets -> sets.size == rows.size }
+            }
+            val reclassified = DerivedIndexWriter.classify(rows = rows, overrides = overrides, parsed = parsed)
                 .zip(rows) { new, old -> new.copy(restSeconds = old.restSeconds) }
             updateChangedRows(rows, reclassified)
             writeDerivedRows(workoutTimestamp, reclassified)
@@ -382,6 +390,19 @@ class WorkoutRepository(
         }
     }
 
+    /** Snapshot of user edits and inherited mappings for the editor. */
+    internal suspend fun editorMappings(): Map<String, MuscleMapping> = withContext(Dispatchers.IO) {
+        val refs = derivedDao.exerciseMuscleRefs()
+        val resolver = MuscleResolver(
+            refs.associate { it.exerciseId to MuscleExerciseRef(it.exerciseId, it.name, it.parentId) },
+            database.exerciseMuscleDao().getAll().toOverrides(),
+        )
+        refs.mapNotNull { ref ->
+            resolver.resolve(ref.exerciseId)?.takeIf { it.origin != com.example.gymtrack.core.muscle.MuscleMappingOrigin.SEED }
+                ?.let { ref.name.lowercase() to it }
+        }.toMap()
+    }
+
     private suspend fun muscleResolver(): MuscleResolver = MuscleResolver(
         exercises = derivedDao.exerciseMuscleRefs().associate { it.exerciseId to MuscleExerciseRef(it.exerciseId, it.name, it.parentId) },
         overrides = database.exerciseMuscleDao().getAll().toOverrides(),
@@ -452,15 +473,16 @@ class WorkoutRepository(
         }
         // Rest needs each row's own logging time, which only the note has. Rows line up with the
         // parsed sets when the counts match (the same rule Stats uses for units).
-        val offsets = noteDao.getById(workoutId)?.let { note ->
+        val parsed = noteDao.getById(workoutId)?.let { note ->
             parser.parseWorkout(note.text, rowMetadata = note.rowMetadata)
                 .takeIf { it.size == rows.size }
-                ?.map { it.rowOffsetSeconds }
         }
         val overrides = rows.map { row ->
             if (SetTypeSource.fromStorage(row.setTypeSource) == SetTypeSource.USER) SetType.fromStorage(row.setType) else null
         }
-        val classified = DerivedIndexWriter.classify(rows, offsets, overrides = overrides)
+        val classified = DerivedIndexWriter.classify(
+            rows, parsed?.map { it.rowOffsetSeconds }, overrides = overrides, parsed = parsed,
+        )
         updateChangedRows(rows, classified)
         writeDerivedRows(workoutId, classified, resolver)
     }
@@ -504,6 +526,17 @@ class WorkoutRepository(
         }
     }
 
+    /** Recheck a delayed snapshot under the write lock so a delete or newer edit always wins. */
+    suspend fun completeIfUnchanged(note: NoteLine, unit: WeightUnit, lastSet: Long): Boolean =
+        database.withTransaction {
+            val current = noteDao.getById(note.timestamp) ?: return@withTransaction false
+            if (current.toDomainModel() != note) return@withTransaction false
+            if (!isCompleted(note.timestamp) && database.setDao().countForWorkout(note.timestamp) == 0) {
+                saveCompletedWorkout(current, unit, finishedAtMillis = null, lastSetLimit = lastSet)
+            }
+            true
+        }
+
     /**
      * Persists the completed compatibility workout, canonical projection, derived statistics,
      * and local training-summary outbox record as one local persistence boundary. Draft autosave
@@ -520,9 +553,11 @@ class WorkoutRepository(
         note: NoteEntity,
         defaultWeightUnit: WeightUnit = WeightUnit.KG,
         finishedAtMillis: Long? = AppClock.nowMillis(),
+        lastSetLimit: Long? = null,
     ) {
         val completedAt = maxOf(AppClock.nowMillis(), note.timestamp)
         val endedAt = completedWorkoutEndedAt(note, finishedAtMillis?.let { maxOf(it, note.timestamp) })
+            ?.coerceAtMost(lastSetLimit ?: Long.MAX_VALUE)
         database.withTransaction {
             noteDao.insert(note)
             replaceDerivedSets(note, defaultWeightUnit)

@@ -10,7 +10,6 @@ import com.example.gymtrack.core.util.WorkoutParser
 import com.example.gymtrack.core.util.buildNoteRowMetadata
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 
 /**
@@ -121,12 +120,7 @@ class EditorWorkoutTranscriptTest {
         assertTrue(weighted.all { it.weightUnit == null })
     }
 
-    /**
-     * The legacy `sets` table has per-set relativeTime/absoluteTime columns, but the parser
-     * copies the exercise header's times onto every set of that exercise (observed: "0'00" for all three
-     * bench sets, truncated without the closing quotes).
-     */
-    @Ignore("Known deviation: legacy sets rows carry the exercise header time, not the set time (see report)")
+    /** The exercise header and individual set clocks have independent meanings. */
     @Test
     fun legacySetRowsCarryTheirOwnTimes() {
         assertEquals(

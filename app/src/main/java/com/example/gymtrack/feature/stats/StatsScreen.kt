@@ -19,7 +19,7 @@ import com.example.gymtrack.feature.stats.components.charts.ExerciseProgressCard
 
 /**
  * Old `stats` route entry point, kept so the current nav host compiles until the Progress tab is
- * wired (wave 2). It shows the new [ProgressScreen] layout without the Plan and Settings rows
+ * wired (wave 2). It shows the new [ProgressScreen] layout without the Plan section
  * (those need the new navigation). New code: use [ProgressScreen] / [ProgressRoute].
  */
 @Suppress("UNUSED_PARAMETER")
@@ -34,7 +34,6 @@ fun StatsScreen(
     ProgressContent(
         state = ProgressState(stats = state, categories = settings.categories),
         onRangeSelected = onTimeRangeSelected,
-        onOpenSettings = null,
         onStartCategory = null,
         exerciseProgress = {
             ExerciseProgressCard(

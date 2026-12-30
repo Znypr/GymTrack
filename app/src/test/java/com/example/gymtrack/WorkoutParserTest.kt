@@ -123,7 +123,8 @@ class WorkoutParserTest {
 
         assertEquals(1, results.size)
         assertTrue(results[0].isUnilateral)
-        assertEquals("0'00", results[0].absoluteTime)
+        assertEquals("0'00", results[0].headerAbsolute)
+        assertEquals("0'45", results[0].absoluteTime)
         assertFalse(rawText.contains('\u200B'))
         assertFalse(rawText.contains('\u200C'))
     }

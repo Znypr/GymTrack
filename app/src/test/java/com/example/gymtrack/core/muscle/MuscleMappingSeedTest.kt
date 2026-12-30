@@ -10,6 +10,12 @@ import org.junit.Test
 /** #309: the seed matches `docs/design/ANATOMY_MAPPING.md` §2 and every row carries its source. */
 class MuscleMappingSeedTest {
     @Test
+    fun legCurlPositionIsPreservedForShortNames() {
+        assertEquals(Seed.LYING_LEG_CURL, Seed.lookup("Lying Hamstring"))
+        assertEquals(Seed.SEATED_LEG_CURL, Seed.lookup("Seated Hamstring"))
+    }
+
+    @Test
     fun everyDocRowIsInTheSeedOnceWithASource() {
         assertEquals((1..48).toList(), Seed.ALL.map { it.row })
         Seed.ALL.forEach { entry ->

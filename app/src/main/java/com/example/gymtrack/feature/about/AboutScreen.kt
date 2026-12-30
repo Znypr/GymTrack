@@ -103,7 +103,7 @@ private fun AboutMain(onOpenDoc: (LegalDoc) -> Unit, onOpenLicences: () -> Unit)
         }
         item {
             SettingsGroup("Privacy") {
-                InfoText("Your workouts stay on this phone. No account, no ads, no analytics, no internet permission.")
+                InfoText("Workouts are stored locally. Optional summary export writes to your chosen file, which may sync through Drive. No ads or analytics.")
                 RowDivider(1)
                 NavRow("Privacy policy", onClick = { onOpenDoc(LegalDoc.PRIVACY_EN) }, subtitle = "English, works offline")
                 RowDivider(2)

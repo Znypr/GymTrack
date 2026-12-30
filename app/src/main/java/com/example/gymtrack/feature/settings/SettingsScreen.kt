@@ -64,45 +64,54 @@ const val SETTINGS_HELP_TAG = "settings-help"
 const val SETTINGS_ABOUT_TAG = "settings-about"
 fun settingsCategoryTestTag(name: String): String = "settings-category-$name"
 
-private enum class SettingsPage { MAIN, HELP, ABOUT }
+private enum class SettingsPage { MAIN, PREFERENCES, GOAL, CATEGORIES, DATA, HELP, ABOUT }
 
-/**
- * Settings (wave 2 redesign), grouped: Preferences, Categories (#296), Data, Help & feedback,
- * About & legal. One hand: the top is a read-only title, every action is a full-width row,
- * nothing sits top-right. Back = system back ([onBack] is kept for the old route and unused).
- *
- * @param onExportCsv shows "Export workouts (CSV)" under Data when set.
- * @param onOpenHelp / [onOpenAbout] open those screens as routes; when null, Settings shows them
- *   itself (system back returns here).
- */
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun SettingsScreen(
     settings: Settings,
     onUpdate: (Settings) -> Unit,
-    onBack: () -> Unit,
     onCreateBackup: () -> Unit,
     onRestoreBackup: () -> Unit,
     dataOperationInProgress: Boolean,
+    showRestore: Boolean = false,
+    onRestoreShown: () -> Unit = {},
     onExportCsv: (() -> Unit)? = null,
     onOpenHelp: (() -> Unit)? = null,
     onOpenAbout: (() -> Unit)? = null,
 ) {
     var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
+    androidx.compose.runtime.LaunchedEffect(showRestore) {
+        if (showRestore) {
+            page = SettingsPage.DATA
+            onRestoreShown()
+        }
+    }
     BackHandler(enabled = page != SettingsPage.MAIN) { page = SettingsPage.MAIN }
-    when (page) {
-        SettingsPage.HELP -> HelpScreen()
-        SettingsPage.ABOUT -> AboutScreen()
-        SettingsPage.MAIN -> SettingsMain(
-            settings = settings,
-            onUpdate = onUpdate,
-            onCreateBackup = onCreateBackup,
-            onRestoreBackup = onRestoreBackup,
-            dataOperationInProgress = dataOperationInProgress,
-            onExportCsv = onExportCsv,
-            onOpenHelp = onOpenHelp ?: { page = SettingsPage.HELP },
-            onOpenAbout = onOpenAbout ?: { page = SettingsPage.ABOUT },
-        )
+    Column(Modifier.fillMaxSize()) {
+        if (page != SettingsPage.MAIN) {
+            com.example.gymtrack.feature.home.TextAction(
+                "‹ All settings", onClick = { page = SettingsPage.MAIN },
+                modifier = Modifier.padding(horizontal = GymTrackTheme.tokens.spacing.sm),
+            )
+        }
+        when (page) {
+            SettingsPage.HELP -> HelpScreen()
+            SettingsPage.ABOUT -> AboutScreen()
+            else -> androidx.compose.runtime.key(page) {
+                SettingsMain(
+                    page = page,
+                    onPage = { page = it },
+                    settings = settings,
+                    onUpdate = onUpdate,
+                    onCreateBackup = onCreateBackup,
+                    onRestoreBackup = onRestoreBackup,
+                    dataOperationInProgress = dataOperationInProgress,
+                    onExportCsv = onExportCsv,
+                    onOpenHelp = onOpenHelp ?: { page = SettingsPage.HELP },
+                    onOpenAbout = onOpenAbout ?: { page = SettingsPage.ABOUT },
+                )
+            }
+        }
     }
 }
 
@@ -111,6 +120,8 @@ private data class CategoryDraft(val original: Category?)
 
 @Composable
 private fun SettingsMain(
+    page: SettingsPage,
+    onPage: (SettingsPage) -> Unit,
     settings: Settings,
     onUpdate: (Settings) -> Unit,
     onCreateBackup: () -> Unit,
@@ -129,9 +140,29 @@ private fun SettingsMain(
         modifier = Modifier.fillMaxSize().background(tokens.colors.bg).padding(horizontal = tokens.spacing.md),
         verticalArrangement = Arrangement.spacedBy(tokens.spacing.xxs),
     ) {
-        item { ScreenHeader("Settings") }
+        if (page == SettingsPage.MAIN) {
+            item { ScreenHeader("Settings") }
+            item {
+                AppCard(Modifier.fillMaxWidth(), seed = 61) {
+                    NavRow("Preferences", subtitle = "Weight unit, clock and theme", onClick = { onPage(SettingsPage.PREFERENCES) })
+                    RowDivider(41)
+                    NavRow("Data", subtitle = "Back up, restore and assistant summary", onClick = { onPage(SettingsPage.DATA) })
+                    RowDivider(42)
+                    NavRow("Training goal", subtitle = "Weekly muscle targets", onClick = { onPage(SettingsPage.GOAL) })
+                    RowDivider(43)
+                    NavRow("Categories", subtitle = "Add, rename or remove categories", onClick = { onPage(SettingsPage.CATEGORIES) })
+                }
+            }
+            if (com.example.gymtrack.BuildConfig.BUILD_TYPE == "releaseCheck") {
+                item {
+                    AppCard(Modifier.fillMaxWidth(), seed = 87) {
+                        com.example.gymtrack.feature.updates.UpdateSettings()
+                    }
+                }
+            }
+        }
 
-        item {
+        if (page == SettingsPage.PREFERENCES) item {
             SettingsGroup("Preferences") {
                 ChoiceBlock(
                     title = "Weight unit",
@@ -153,12 +184,13 @@ private fun SettingsMain(
                         contentDescriptions = listOf("24-hour clock", "12-hour clock"),
                     )
                 }
+                com.example.gymtrack.feature.editor.NotificationSwitch()
                 RowDivider(12)
                 ThemeChoiceBlock(settings.themeChoice) { choice -> update { copy(themeChoice = choice) } }
             }
         }
 
-        item {
+        if (page == SettingsPage.GOAL) item {
             SettingsGroup("Training goal") {
                 InfoText("Off by default. Suggestions from your history work without a goal.")
                 GoalOptions(
@@ -168,14 +200,9 @@ private fun SettingsMain(
             }
         }
 
-        item {
+        if (page == SettingsPage.CATEGORIES) item {
             SettingsGroup("Categories") {
                 InfoText("Tap one to rename, recolour or remove it. Saved workouts keep their category name.")
-                settings.categories.forEach { category ->
-                    RowDivider(category.name.hashCode())
-                    CategoryRow(category) { draft = CategoryDraft(category) }
-                }
-                RowDivider(13)
                 NavRow(
                     title = "Add category",
                     icon = AppIcon.ADD,
@@ -183,6 +210,10 @@ private fun SettingsMain(
                     onClick = { draft = CategoryDraft(null) },
                     modifier = Modifier.testTag(SETTINGS_ADD_CATEGORY_TAG),
                 )
+                settings.categories.forEach { category ->
+                    RowDivider(category.name.hashCode())
+                    CategoryRow(category) { draft = CategoryDraft(category) }
+                }
                 val missing = CategoryEditing.missingDefaults(settings.categories)
                 if (missing.isNotEmpty()) {
                     RowDivider(14)
@@ -198,7 +229,7 @@ private fun SettingsMain(
             }
         }
 
-        item {
+        if (page == SettingsPage.DATA) item {
             SettingsGroup("Data") {
                 NavRow(
                     title = "Back up all data",
@@ -207,6 +238,10 @@ private fun SettingsMain(
                     onClick = onCreateBackup,
                 )
                 RowDivider(21)
+                RecoverySettings()
+                RowDivider(74)
+                AssistantFileSettings()
+                RowDivider(73)
                 NavRow(
                     title = "Restore from backup",
                     subtitle = "Checks the file, then replaces the data on this phone",
@@ -239,7 +274,7 @@ private fun SettingsMain(
             }
         }
 
-        item {
+        if (page == SettingsPage.MAIN) item {
             SettingsGroup("Help & feedback") {
                 NavRow(
                     "Help & FAQ",
@@ -257,7 +292,7 @@ private fun SettingsMain(
             }
         }
 
-        item {
+        if (page == SettingsPage.MAIN) item {
             SettingsGroup("About & legal") {
                 NavRow(
                     "About & legal",

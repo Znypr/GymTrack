@@ -24,6 +24,14 @@ object HelpContent {
 
     val faq: List<FaqEntry> = listOf(
         FaqEntry(
+            "How does Coach use my history?",
+            "Coach learns exercise order and working sets from your recent logs. Choose a familiar machine and side from Coach. Tap a suggested set to fill it or Why? for the reasoning. The effort buttons are optional.",
+        ),
+        FaqEntry(
+            "How do I time sets with my phone locked?",
+            "Enable Lock screen timer in Preferences or the workout menu and allow notifications. Leave the editor on an open set. Start and end a set from the notification. Only tap Log if the reps and weight match what you did.",
+        ),
+        FaqEntry(
             "How do I log a set?",
             "Type the exercise name, press Enter, then type reps × weight on the keypad, e.g. 8 X 80, and press Enter. " +
                 "Each Enter saves the set and opens the next one.",
@@ -39,7 +47,7 @@ object HelpContent {
         ),
         FaqEntry(
             "Which workouts count in Progress?",
-            "Only finished workouts (you tapped Finish). Unfinished drafts are listed as \"+N unfinished, not counted\".",
+            "Workouts count automatically after an hour without activity or when you start another workout. Pause the timer to keep a session open. End now shows the summary immediately. Unfinished drafts are listed as \"+N unfinished, not counted\".",
         ),
         FaqEntry(
             "Can I change or remove the categories?",
@@ -58,13 +66,13 @@ object HelpContent {
         ),
         FaqEntry(
             "Where is my data? Does it leave my phone?",
-            "Your workouts are stored only on this phone. ZnyprFit has no account, no ads, no analytics and no internet " +
-                "permission. Android may include the app's data in your own Google backup; you can turn that off.",
+            "Workouts are stored locally. Optional assistant summaries go to the file you choose. Drive and connected assistants may process that file. ZnyprFit has no account, ads or analytics. The Release Check tester build contacts GitHub for updates. " +
+                "You can disable automatic checks in Settings. Android may include the app's data in your own Google backup; you can turn that off.",
         ),
         FaqEntry(
             "How do I delete all my data?",
             "Uninstall ZnyprFit, or clear its storage in Android Settings › Apps › ZnyprFit › Storage. " +
-                "Backup files you exported stay where you saved them.",
+                "Disable summary export first. Delete any exported files separately, including copies in Drive.",
         ),
         FaqEntry(
             "How do I report a problem or suggest something?",

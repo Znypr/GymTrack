@@ -253,6 +253,8 @@ fun BottomNavBar(
                         AppIconView(item.icon, contentDescription = null, tint = color)
                         Text(
                             item.label,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             style = tokens.type.small,
                             color = color,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
@@ -282,13 +284,14 @@ private fun androidx.compose.foundation.layout.RowScope.NotebookTab(
             .selectable(selected = selected, role = Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             AppIconView(item.icon, contentDescription = null, tint = c.ink, size = 20.dp)
-            Spacer(Modifier.width(4.dp))
             Text(
                 text = item.label,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = if (selected) Modifier.highlighter(c.active, seed) else Modifier,
-                style = tokens.type.title.copy(fontSize = 20.sp, lineHeight = 22.sp),
+                style = tokens.type.title.copy(fontSize = 16.sp, lineHeight = 18.sp),
                 color = c.ink,
             )
         }

@@ -31,6 +31,8 @@ class WorkoutTimerUi internal constructor(
     val elapsedSeconds: Long
         get() = if (timerState.value.activeNoteTimestamp == noteTimestamp) timerState.value.elapsedSeconds(now.value) else 0L
 
+    val runningSince: Long? get() = if (isRunning) timerState.value.startedAtEpochMillis else null
+
     val isRunning: Boolean
         get() = timerState.value.activeNoteTimestamp == noteTimestamp && timerState.value.isRunning
 }

@@ -27,10 +27,10 @@ enum class LoadUnit(val label: String) {
 enum class SuggestionSource { HISTORY, POLICY }
 
 /** One working set of an earlier session. [load] 0 = bodyweight / no load. */
-data class PastSet(val reps: Int, val load: Double, val unit: LoadUnit)
+data class PastSet(val reps: Int, val load: Double, val unit: LoadUnit, val effort: com.example.gymtrack.core.util.Effort? = null)
 
 /** One finished session of one exercise: its working sets in logged order. */
-data class PastSession(val workoutId: Long, val sets: List<PastSet>)
+data class PastSession(val workoutId: Long, val sets: List<PastSet>, val category: String? = null, val order: Int = 0)
 
 /**
  * A set already typed today in the same exercise block. Null fields = unknown (the set is then
@@ -89,6 +89,7 @@ data class ExerciseSuggestion(
     val kind: ExerciseKind,
     /** POLICY, expert practice: empty without a goal or a loaded working set. */
     val warmUp: List<WarmUpSet>,
+    val coachingReason: String? = null,
 ) {
     val policyReps: IntRange? get() = policy?.reps(kind)
     val policyRir: IntRange? get() = policy?.rir(kind)
@@ -100,7 +101,7 @@ data class ExerciseSuggestion(
         next?.let { s ->
             val basis = "${s.basis.reps} × ${formatLoad(s.basis.load)}" + if (s.unit != defaultUnit) " ${s.unit.label}" else ""
             add(SuggestionLine("Last time set ${s.setNumber}: $basis.", SuggestionSource.HISTORY))
-            val reason = when (s.kind) {
+            val reason = coachingReason ?: when (s.kind) {
                 SetSuggestionKind.PROGRESS ->
                     "Every set reached ${s.repTop} reps → +${formatLoad(s.step)} ${s.unit.label} (your smallest step)."
                 SetSuggestionKind.REPEAT -> "Not every set reached ${s.repTop} reps yet → same load."

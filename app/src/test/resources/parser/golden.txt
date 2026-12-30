@@ -280,36 +280,36 @@ curls => name=Curl mod=null brand=null canonical=Biceps Curl
 
 # whole workouts
 ## push day
-KG name=Bench press mod=null brand=null canonical=Bench Press | reps=10 w=60.0 KG dur=null uni=false | rel=null abs=null
-KG name=Bench press mod=null brand=null canonical=Bench Press | reps=8 w=70.0 KG dur=null uni=false | rel=null abs=null
-KG name=Bench press mod=null brand=null canonical=Bench Press | reps=8 w=70.0 KG dur=null uni=false | rel=null abs=null
-KG name=Press mod=Incline, Dumbbell brand=null canonical=Press | reps=12 w=26.0 KG dur=null uni=false | rel=null abs=null
-KG name=Press mod=Incline, Dumbbell brand=null canonical=Press | reps=10 w=26.0 KG dur=null uni=false | rel=null abs=null
-LB name=Bench press mod=null brand=null canonical=Bench Press | reps=10 w=60.0 LB dur=null uni=false | rel=null abs=null
-LB name=Bench press mod=null brand=null canonical=Bench Press | reps=8 w=70.0 LB dur=null uni=false | rel=null abs=null
-LB name=Bench press mod=null brand=null canonical=Bench Press | reps=8 w=70.0 LB dur=null uni=false | rel=null abs=null
-LB name=Press mod=Incline, Dumbbell brand=null canonical=Press | reps=12 w=26.0 LB dur=null uni=false | rel=null abs=null
-LB name=Press mod=Incline, Dumbbell brand=null canonical=Press | reps=10 w=26.0 LB dur=null uni=false | rel=null abs=null
+KG name=Bench press mod=null brand=null canonical=Bench Press | reps=10 w=60.0 KG dur=null uni=false | rel=1'38'' abs=null
+KG name=Bench press mod=null brand=null canonical=Bench Press | reps=8 w=70.0 KG dur=null uni=false | rel=2'51'' abs=null
+KG name=Bench press mod=null brand=null canonical=Bench Press | reps=8 w=70.0 KG dur=null uni=false | rel=2'44'' abs=null
+KG name=Press mod=Incline, Dumbbell brand=null canonical=Press | reps=12 w=26.0 KG dur=null uni=false | rel=1'52'' abs=null
+KG name=Press mod=Incline, Dumbbell brand=null canonical=Press | reps=10 w=26.0 KG dur=null uni=false | rel=2'31'' abs=null
+LB name=Bench press mod=null brand=null canonical=Bench Press | reps=10 w=60.0 LB dur=null uni=false | rel=1'38'' abs=null
+LB name=Bench press mod=null brand=null canonical=Bench Press | reps=8 w=70.0 LB dur=null uni=false | rel=2'51'' abs=null
+LB name=Bench press mod=null brand=null canonical=Bench Press | reps=8 w=70.0 LB dur=null uni=false | rel=2'44'' abs=null
+LB name=Press mod=Incline, Dumbbell brand=null canonical=Press | reps=12 w=26.0 LB dur=null uni=false | rel=1'52'' abs=null
+LB name=Press mod=Incline, Dumbbell brand=null canonical=Press | reps=10 w=26.0 LB dur=null uni=false | rel=2'31'' abs=null
 ## leg day
-KG name=Leg extension mod=null brand=null canonical=Leg Extension | reps=12 w=45.0 KG dur=null uni=false | rel=null abs=null
-KG name=Leg extension mod=null brand=null canonical=Leg Extension | reps=15 w=45.0 KG dur=null uni=false | rel=null abs=null
-KG name=Plank mod=null brand=null canonical=Plank | reps=0 w=0.0 KG dur=60 uni=false | rel=null abs=null
-KG name=Plank mod=null brand=null canonical=Plank | reps=0 w=10.0 KG dur=45 uni=false | rel=null abs=null
-LB name=Leg extension mod=null brand=null canonical=Leg Extension | reps=12 w=45.0 LB dur=null uni=false | rel=null abs=null
-LB name=Leg extension mod=null brand=null canonical=Leg Extension | reps=15 w=45.0 LB dur=null uni=false | rel=null abs=null
-LB name=Plank mod=null brand=null canonical=Plank | reps=0 w=0.0 LB dur=60 uni=false | rel=null abs=null
-LB name=Plank mod=null brand=null canonical=Plank | reps=0 w=10.0 LB dur=45 uni=false | rel=null abs=null
+KG name=Leg extension mod=null brand=null canonical=Leg Extension | reps=12 w=45.0 KG dur=null uni=false | rel=1'05'' abs=null
+KG name=Leg extension mod=null brand=null canonical=Leg Extension | reps=15 w=45.0 KG dur=null uni=false | rel=2'40'' abs=null
+KG name=Plank mod=null brand=null canonical=Plank | reps=0 w=0.0 KG dur=60 uni=false | rel=1'30'' abs=null
+KG name=Plank mod=null brand=null canonical=Plank | reps=0 w=10.0 KG dur=45 uni=false | rel=2'10'' abs=null
+LB name=Leg extension mod=null brand=null canonical=Leg Extension | reps=12 w=45.0 LB dur=null uni=false | rel=1'05'' abs=null
+LB name=Leg extension mod=null brand=null canonical=Leg Extension | reps=15 w=45.0 LB dur=null uni=false | rel=2'40'' abs=null
+LB name=Plank mod=null brand=null canonical=Plank | reps=0 w=0.0 LB dur=60 uni=false | rel=1'30'' abs=null
+LB name=Plank mod=null brand=null canonical=Plank | reps=0 w=10.0 LB dur=45 uni=false | rel=2'10'' abs=null
 ## superset
-KG name=Lateral raise mod=Dumbbell brand=null canonical=Lateral Raise | reps=15 w=12.5 KG dur=null uni=false | rel=null abs=null
-KG name=Lateral raise mod=Dumbbell brand=null canonical=Lateral Raise | reps=12 w=12.5 KG dur=null uni=false | rel=null abs=null
-KG name=Rear delt mod=null brand=Prime canonical=Rear Delt Fly | reps=15 w=40.0 KG dur=null uni=false | rel=null abs=null
-KG name=Rear delt mod=null brand=Prime canonical=Rear Delt Fly | reps=15 w=40.0 KG dur=null uni=false | rel=null abs=null
-KG name=Triceps pushdown mod=Straight Bar brand=null canonical=Triceps Pushdown | reps=12 w=30.0 KG dur=null uni=false | rel=null abs=null
-LB name=Lateral raise mod=Dumbbell brand=null canonical=Lateral Raise | reps=15 w=12.5 LB dur=null uni=false | rel=null abs=null
-LB name=Lateral raise mod=Dumbbell brand=null canonical=Lateral Raise | reps=12 w=12.5 LB dur=null uni=false | rel=null abs=null
-LB name=Rear delt mod=null brand=Prime canonical=Rear Delt Fly | reps=15 w=40.0 LB dur=null uni=false | rel=null abs=null
-LB name=Rear delt mod=null brand=Prime canonical=Rear Delt Fly | reps=15 w=40.0 LB dur=null uni=false | rel=null abs=null
-LB name=Triceps pushdown mod=Straight Bar brand=null canonical=Triceps Pushdown | reps=12 w=30.0 LB dur=null uni=false | rel=null abs=null
+KG name=Lateral raise mod=Dumbbell brand=null canonical=Lateral Raise | reps=15 w=12.5 KG dur=null uni=false | rel=0'50'' abs=null
+KG name=Lateral raise mod=Dumbbell brand=null canonical=Lateral Raise | reps=12 w=12.5 KG dur=null uni=false | rel=2'05'' abs=null
+KG name=Rear delt mod=null brand=Prime canonical=Rear Delt Fly | reps=15 w=40.0 KG dur=null uni=false | rel=0'40'' abs=null
+KG name=Rear delt mod=null brand=Prime canonical=Rear Delt Fly | reps=15 w=40.0 KG dur=null uni=false | rel=2'10'' abs=null
+KG name=Triceps pushdown mod=Straight Bar brand=null canonical=Triceps Pushdown | reps=12 w=30.0 KG dur=null uni=false | rel=1'00'' abs=null
+LB name=Lateral raise mod=Dumbbell brand=null canonical=Lateral Raise | reps=15 w=12.5 LB dur=null uni=false | rel=0'50'' abs=null
+LB name=Lateral raise mod=Dumbbell brand=null canonical=Lateral Raise | reps=12 w=12.5 LB dur=null uni=false | rel=2'05'' abs=null
+LB name=Rear delt mod=null brand=Prime canonical=Rear Delt Fly | reps=15 w=40.0 LB dur=null uni=false | rel=0'40'' abs=null
+LB name=Rear delt mod=null brand=Prime canonical=Rear Delt Fly | reps=15 w=40.0 LB dur=null uni=false | rel=2'10'' abs=null
+LB name=Triceps pushdown mod=Straight Bar brand=null canonical=Triceps Pushdown | reps=12 w=30.0 LB dur=null uni=false | rel=1'00'' abs=null
 ## first set without weight
 KG name=Bench press mod=null brand=null canonical=Bench Press | reps=10 w=60.0 KG dur=null uni=false | rel=null abs=null
 KG name=Bench press mod=null brand=null canonical=Bench Press | reps=8 w=60.0 KG dur=null uni=false | rel=null abs=null
@@ -321,8 +321,8 @@ LB !! L1 MISSING_WEIGHT
 KG name=Bench press mod=null brand=null canonical=Bench Press | reps=5 w=100.0 KG dur=null uni=false | rel=null abs=null
 KG name=Bench press mod=null brand=null canonical=Bench Press | reps=8 w=220.0 LB dur=null uni=false | rel=null abs=null
 KG name=Bench press mod=null brand=null canonical=Bench Press | reps=8 w=220.0 LB dur=null uni=false | rel=null abs=null
-KG name=Squat mod=null brand=null canonical=Squat | reps=5 w=100.0 KG dur=null uni=false | rel=null abs=0'00
+KG name=Squat mod=null brand=null canonical=Squat | reps=5 w=100.0 KG dur=null uni=false | rel=null abs=null
 LB name=Bench press mod=null brand=null canonical=Bench Press | reps=5 w=100.0 KG dur=null uni=false | rel=null abs=null
 LB name=Bench press mod=null brand=null canonical=Bench Press | reps=8 w=220.0 LB dur=null uni=false | rel=null abs=null
 LB name=Bench press mod=null brand=null canonical=Bench Press | reps=8 w=220.0 LB dur=null uni=false | rel=null abs=null
-LB name=Squat mod=null brand=null canonical=Squat | reps=5 w=100.0 LB dur=null uni=false | rel=null abs=0'00
+LB name=Squat mod=null brand=null canonical=Squat | reps=5 w=100.0 LB dur=null uni=false | rel=null abs=null

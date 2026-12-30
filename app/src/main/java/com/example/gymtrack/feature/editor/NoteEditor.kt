@@ -37,6 +37,8 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.gymtrack.core.time.AppClock
 import com.example.gymtrack.core.data.Settings
 import com.example.gymtrack.core.ui.theme.GymTrackTheme
 import com.example.gymtrack.feature.editor.components.EditorAccessoryBar
@@ -93,7 +95,6 @@ fun NoteEditor(
     val setHistory by viewModel.setHistory.collectAsState()
     LaunchedEffect(setHistory) { setHistory?.let(state::useHistory) }
     // #308: last sessions from the derived index, once per editor; the pill only reads them.
-    LaunchedEffect(viewModel) { viewModel.loadSuggestionHistory(beforeTimestamp = state.noteTimestamp) }
     val suggestionHistory by viewModel.suggestionHistory.collectAsState()
     LaunchedEffect(suggestionHistory) { suggestionHistory?.let(state::useSuggestionHistory) }
 
@@ -147,6 +148,17 @@ fun NoteEditor(
     }
 
     val timer = if (isLastNote) rememberWorkoutTimer(state.noteTimestamp, startTimerOnOpen) else null
+    if (timer != null) SetNotification(state, timer, settings.defaultWeightUnit)
+    // Save through the normal editor queue before the tab completes the stored snapshot.
+    val deadline = if (timer != null && !showLearnings && editAsTextIndex == null &&
+        menuPage == EditorMenuPage.CLOSED) state.idleFinishAt(timer.runningSince) else null
+    LaunchedEffect(lifecycleOwner, deadline) {
+        if (deadline == null) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            kotlinx.coroutines.delay((deadline - AppClock.nowMillis()).coerceAtLeast(0L))
+            if (state.idleFinishAt(timer?.runningSince) == deadline) exitEditor()
+        }
+    }
     // Derived so that typing (which changes row texts) does not recompose the whole editor.
     val currentExercise by remember(state) { derivedStateOf { state.currentExerciseIndex } }
     val currentFlag by remember(state) {
@@ -226,6 +238,7 @@ fun NoteEditor(
                         .fillMaxWidth()
                         .weight(1f),
                 )
+                if (isLastNote) GuideControls(state, viewModel, shownCategoryName, settings.defaultWeightUnit)
                 EditorAccessoryBar(
                     onBack = exitEditor,
                     currentFlag = currentFlag,
@@ -244,7 +257,7 @@ fun NoteEditor(
                     onHintsToggle = { hintsEnabled = !hintsEnabled },
                     rest = rest,
                     showFinish = isLastNote,
-                    finishEnabled = hasLoggedSet,
+                    finishEnabled = hasLoggedSet && state.pendingTiming == null,
                     onFinish = {
                         state.closeKeypad()
                         state.saveNote(isLastNote = true, exit = true, finishWorkout = true)

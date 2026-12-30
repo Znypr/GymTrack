@@ -67,7 +67,7 @@ The landing page, privacy policy and Impressum live in `site/` (plain HTML/CSS, 
 
 Publish once:
 
-1. Fill in the placeholders first: `[NAME …]` and `[ADDRESS …]` in `docs/legal/*.md`, and `[TESTER_SIGNUP_URL]` in `site/index.html`.
+1. Fill in the placeholders first: `[NAME …]` and `[ADDRESS …]` in `docs/legal/*.md`, and replace the email invite route in `site/index.html` when a tester opt-in URL is available.
 2. Regenerate the legal pages from the markdown: `python docs/legal/build_pages.py`, then commit `site/`.
 3. Repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 4. Run the "Deploy site to GitHub Pages" workflow (Actions tab → Run workflow), or push a change to `site/`.

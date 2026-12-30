@@ -50,7 +50,7 @@ class SetGuardrailsTest {
     fun `825 after 80s is a decimal slip with a one-tap fix`() {
         val hint = guard(bench).at("8x 825")!!
         assertEquals(GuardrailRule.DECIMAL_SLIP, hint.rule)
-        assertEquals("Meant 82.5? (last 80×6)", hint.message)
+        assertEquals("Meant 82.5? (last 6 × 80)", hint.message)
         assertEquals(GuardrailFix.REPLACE_ENTRY, hint.fix)
         assertEquals("8x 82.5", hint.fixEntry)
     }

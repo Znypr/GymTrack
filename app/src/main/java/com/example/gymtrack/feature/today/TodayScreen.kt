@@ -146,6 +146,11 @@ fun TodayScreen(
                 prefills[c.name.trim().lowercase()] ?: prefillFromLast(notes, c.name, settings.categories)
             }
         }
+        val workoutMenu = when {
+            settings.templates.isNotEmpty() -> "Templates & more ▾"
+            prefills.isNotEmpty() -> "Repeat or change ▾"
+            else -> "Categories ▾"
+        }
         val recent = remember(notes) { recentWorkouts(notes) }
         val dayFormatter = remember { DateTimeFormatter.ofPattern("EEE d MMM", locale) }
 
@@ -180,7 +185,7 @@ fun TodayScreen(
                 if (nextPrefill != null) {
                     // What the one tap brings: names only, so nothing is a surprise in the editor.
                     Text(
-                        prefillPreview(nextPrefill.exercises),
+                        "Last time: " + prefillPreview(nextPrefill.exercises),
                         style = tokens.type.small,
                         color = tokens.colors.inkMuted,
                         maxLines = 1,
@@ -189,14 +194,14 @@ fun TodayScreen(
                     )
                 }
                 PrimaryButton(
-                    text = if (nextPrefill != null) "Start from last ${nextPrefill.category.name}" else "Start ${nextCategory.name}",
-                    onClick = { if (nextPrefill != null) onStartFromLast(nextPrefill) else onStart(nextCategory) },
+                    text = "Start ${nextCategory.name} · choose as you go",
+                    onClick = { onStart(nextCategory) },
                     icon = AppIcon.RESUME,
                     modifier = Modifier.fillMaxWidth().testTag(TODAY_START_PRIMARY_TEST_TAG),
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextAction(
-                        "Other workout ▾",
+                        workoutMenu,
                         onClick = { showOther = true },
                         modifier = Modifier.testTag(TODAY_OTHER_WORKOUT_TEST_TAG),
                     )
@@ -216,7 +221,7 @@ fun TodayScreen(
                     modifier = Modifier.fillMaxWidth().testTag(TODAY_START_BLANK_TEST_TAG),
                 )
                 TextAction(
-                    "Other workout ▾",
+                    workoutMenu,
                     onClick = { showOther = true },
                     modifier = Modifier.testTag(TODAY_OTHER_WORKOUT_TEST_TAG),
                 )
@@ -226,7 +231,7 @@ fun TodayScreen(
 
         if (showOther) {
             AppBottomSheet(onDismissRequest = { showOther = false }) {
-                Column(Modifier.fillMaxWidth().padding(bottom = tokens.spacing.lg)) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = tokens.spacing.lg)) {
                     if (onStartTemplate != null) {
                         settings.templates.forEach { template ->
                             val category = settings.categories.firstOrNull { it.name.equals(template.categoryName, ignoreCase = true) }
@@ -242,20 +247,30 @@ fun TodayScreen(
                             )
                         }
                     }
-                    settings.categories
-                        .filterNot { it.name.equals(nextCategory?.name, ignoreCase = true) }
-                        .forEach { category ->
-                            val prefill = prefills[category.name.trim().lowercase()]
+                    settings.categories.forEach { category ->
+                        if (!category.name.equals(nextCategory?.name, ignoreCase = true)) {
                             CategoryChoiceRow(
                                 category,
-                                label = if (prefill != null) "Start from last ${category.name}" else "Start ${category.name}",
-                                detail = prefill?.let { prefillPreview(it.exercises) },
+                                label = "Start ${category.name}",
+                                detail = "Choose one exercise at a time",
                                 onClick = {
                                     showOther = false
-                                    if (prefill != null) onStartFromLast(prefill) else onStart(category)
+                                    onStart(category)
                                 },
                             )
                         }
+                        prefills[category.name.trim().lowercase()]?.let { prefill ->
+                            CategoryChoiceRow(
+                                category,
+                                label = "Repeat last ${category.name}",
+                                detail = prefillPreview(prefill.exercises),
+                                onClick = {
+                                    showOther = false
+                                    onStartFromLast(prefill)
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -361,7 +376,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.EmptyToday(
             modifier = Modifier.fillMaxWidth().testTag(TODAY_START_BLANK_TEST_TAG),
         )
         TextAction(
-            "Restore a backup",
+            "Backup & restore",
             onClick = onRestoreBackup,
             icon = AppIcon.SETTINGS,
             modifier = Modifier.align(Alignment.CenterHorizontally).testTag(TODAY_RESTORE_BACKUP_TEST_TAG),

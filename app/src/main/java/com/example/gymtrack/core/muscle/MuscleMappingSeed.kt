@@ -26,6 +26,7 @@ import com.example.gymtrack.core.muscle.Muscle.TIBIALIS
 import com.example.gymtrack.core.muscle.Muscle.TRAPS_MID_LOWER
 import com.example.gymtrack.core.muscle.Muscle.TRAPS_UPPER
 import com.example.gymtrack.core.muscle.Muscle.TRICEPS
+import com.example.gymtrack.core.util.withoutGear
 import com.example.gymtrack.core.util.ExerciseIdentityResolver
 
 /** How well a seed mapping's source was checked (`docs/design/ANATOMY_MAPPING.md` legend). */
@@ -255,6 +256,10 @@ object MuscleMappingSeed {
         "pendulum_squat" to HACK_SQUAT,
         "leg_extension" to LEG_EXTENSION,
         "seated_leg_curl" to SEATED_LEG_CURL,
+        "standing_leg_curl" to LYING_LEG_CURL,
+        "kneeling_leg_curl" to LYING_LEG_CURL,
+        "lying_leg_curl" to LYING_LEG_CURL,
+        "abdominal_crunch" to CRUNCH,
         "hip_thrust" to HIP_THRUST,
         "hip_abduction" to HIP_ABDUCTION,
         "hip_adduction" to HIP_ADDUCTION,
@@ -284,7 +289,7 @@ object MuscleMappingSeed {
         listOf("lunge") to LUNGE,
         listOf("hack squat", "pendulum") to HACK_SQUAT,
         listOf("seated leg curl", "seated hamstring") to SEATED_LEG_CURL,
-        listOf("leg curl", "hamstring curl") to LYING_LEG_CURL,
+        listOf("leg curl", "hamstring curl", "lying hamstring") to LYING_LEG_CURL,
         listOf("glute bridge") to GLUTE_BRIDGE,
         listOf("reverse wrist curl", "wrist extension") to WRIST_EXTENSION,
         listOf("wrist curl") to WRIST_CURL,
@@ -311,7 +316,7 @@ object MuscleMappingSeed {
      * @param modifier the set row's modifier (`incline`, `seated`, `dumbbell` …), if any.
      */
     fun lookup(name: String, modifier: String? = null): MuscleSeedEntry? {
-        val text = " " + ExerciseIdentityResolver.identityText(listOfNotNull(name, modifier).joinToString(" ")) + " "
+        val text = " " + ExerciseIdentityResolver.identityText(listOfNotNull(name.withoutGear(), modifier).joinToString(" ")) + " "
         val keys = linkedSetOf(
             ExerciseIdentityResolver.comparisonToken(name),
             ExerciseIdentityResolver.resolve(rawName = name, modifier = modifier).canonicalId,
