@@ -64,7 +64,13 @@ internal fun GuideControls(state: NoteEditorState, model: EditorViewModel, categ
         val totals = live.counts.entries.sortedByDescending { it.value }.take(3)
             .joinToString(" · ") { "${it.key.label} ${it.value.setCount()}" }
         val suggested = first?.takeIf { between && state.canChooseMovement }
-        TextButton(onClick = {
+        val last = state.lines.lastIndex
+        val header = state.exerciseIndexOf(last)
+        val title = if (header != last && !between && state.pendingTiming == null)
+            state.lines[header].text.value.text else ""
+        val attachments = remember(title) { attachmentOptions(title) }
+        if (attachments != null) AttachmentControl(state, header, title, attachments, Modifier.weight(1f))
+        else TextButton(onClick = {
             if (suggested == null) open = true
             else state.chooseMovement(suggested.name, suggested.setup?.flag ?: ExerciseFlag.BILATERAL)
         }, modifier = Modifier.weight(1f)) {

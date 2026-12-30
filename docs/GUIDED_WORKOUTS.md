@@ -31,6 +31,12 @@ The suggested movement reflects exercise order in your category, already logged 
 
 The coach checks comparable working sets and today's rep changes. Three comparable sessions with no gain in total reps can surface an alternative. This is a prompt to experiment. It cannot determine the cause or how close a set was to failure. Optional Easy, Steady and Hard labels in Coach are saved with the set. Tap the same choice to remove it. Historical labels are kept in full backups.
 
+## Changing a cable attachment
+
+Choose Triceps Pushdown, Lat Pulldown, Cable Row, Face Pull, Biceps Curl or Overhead Triceps Extension. Tap **Attachment** or the current attachment next to Coach while resting. Swipe the drawing or use Prev and Next, then confirm with Use. The options depend on the movement. Choosing an attachment for a generic curl or overhead extension specifies a cable setup.
+
+The preview shows the first working set from the most recent matching setup, if available. Swiping alone leaves the workout unchanged. Finish or clear any pending set before switching. An unused heading is replaced. After a logged set, changing the attachment starts a new block and preserves the earlier sets. Choosing a handle does not change the L/R setting.
+
 ## Timing and recovery
 
 - Enable Lock screen timer in Settings → Preferences or the active workout menu. Allow notifications and leave the editor on a live set row. The silent notification starts and stops the clock. Tap Log only if the shown suggestion matches what you did. Reopen the app to change reps or weight. Lock screen visibility depends on Android preferences. Closing the editor or killing the process ends the live controls.

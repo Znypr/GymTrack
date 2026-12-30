@@ -166,7 +166,7 @@ private val equipmentChipWords = mapOf(
     "Handle" to setOf("handle"),
 )
 
-private fun ExerciseAttachment.displayLabel(): String = when (this) {
+internal fun ExerciseAttachment.displayLabel(): String = when (this) {
     ExerciseAttachment.ROPE -> "Rope"
     ExerciseAttachment.STRAIGHT_BAR -> "Straight bar"
     ExerciseAttachment.V_BAR -> "V-bar"
@@ -212,6 +212,7 @@ object ExerciseIdentityResolver {
         "booty builder" to "BootyBuilder",
     )
     private const val MIN_TYPO_LENGTH = 5
+    private val tBarPattern = Regex("""\bt ?bar (?:row(?:ing)?|machine)\b""")
     private val pullDownRegex = Regex("""\bpull down\b""")
     private val latPullRegex = Regex("""\blat pull\b""")
     private val abbreviations = mapOf(
@@ -333,6 +334,7 @@ object ExerciseIdentityResolver {
                 warnings += "Ambiguous triceps extension bar wording; could be cable straight-bar extension or lying barbell extension."
                 "Triceps Extension"
             }
+            cleanedCombined.contains("face pull") -> "Face Pull"
             cleanedCombined.contains("triceps pushdown") -> "Triceps Pushdown"
             cleanedCombined.contains("bar triceps pushdown") -> "Triceps Pushdown"
             cleanedCombined.contains("pushdown") && cleanedCombined.contains("triceps") -> "Triceps Pushdown"
@@ -349,8 +351,7 @@ object ExerciseIdentityResolver {
             cleanedCombined.contains("lat pulldown") -> "Lat Pulldown"
             cleanedCombined.contains("assisted pullup") || cleanedCombined.contains("assisted pull up") -> "Assisted Pull-Up"
             cleanedCombined.contains("pullup") || cleanedCombined.contains("pull up") -> "Pull-Up"
-            cleanedCombined.contains("t bar row") || cleanedCombined.contains("tbar row") || cleanedCombined.contains("tbar rowing") ||
-                cleanedCombined.contains("t bar machine") -> "T-Bar Row"
+            tBarPattern.containsMatchIn(cleanedCombined) -> "T-Bar Row"
             cleanedCombined.contains("diag rowing") || cleanedCombined.contains("diagonal rowing") -> "Diagonal Row"
             cleanedCombined.contains("rear delt row") -> "Rear Delt Row"
             cleanedCombined == "row" || cleanedCombined.contains(" row") -> "Row"
@@ -408,7 +409,7 @@ object ExerciseIdentityResolver {
 
     private fun detectAttachment(combined: String, equipment: ExerciseEquipment): ExerciseAttachment? = when {
         equipment == ExerciseEquipment.BARBELL -> null
-        combined.contains("t bar row") || combined.contains("t bar machine") -> null
+        tBarPattern.containsMatchIn(combined) -> null
         combined.contains("rope") -> ExerciseAttachment.ROPE
         combined.contains("v bar") || combined.contains("vbar") -> ExerciseAttachment.V_BAR
         combined.contains("ez bar") || combined.contains("ezbar") -> ExerciseAttachment.EZ_BAR
