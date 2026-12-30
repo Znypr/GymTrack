@@ -14,6 +14,8 @@ Diese Erklärung gilt für die Android-App **ZnyprFit** (Paket `app.znypr.gymtra
 - Android kann deine Daten in **deinem eigenen Google-Konto** sichern (automatische Sicherung). Du kannst das ausschalten.
 - Du kannst Backup- und CSV-Dateien exportieren. Diese Dateien gehören dir, und du entscheidest, wohin sie gehen.
 
+Wenn sich abgeschlossene Trainings ändern, speichert die App automatisch bis zu sieben vollständige Sicherungen im privaten Gerätespeicher. Sie können Notizen und gelöschte Einträge enthalten. Unter Einstellungen → Daten kannst du die Sicherungen pausieren. Die Deinstallation löscht lokale Kopien. Exportiere Sicherungen separat zum Schutz bei Geräteverlust. Optionale Anstrengungsangaben und Gerätevergleiche werden lokal verarbeitet. Je nach Android-Einstellung kann der optionale Sperrbildschirm-Timer vorgeschlagene Wiederholungen und Gewichte in Benachrichtigungen anzeigen.
+
 ## 1. Verantwortlicher
 
 ZnyprFit wird von einer Einzelperson in Deutschland veröffentlicht:

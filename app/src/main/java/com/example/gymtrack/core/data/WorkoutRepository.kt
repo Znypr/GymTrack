@@ -55,6 +55,8 @@ class WorkoutRepository(
     private val canonicalProjector = LegacyWorkoutProjector()
     private val summaryBuilder = TrainingSummaryBuilder()
 
+    internal suspend fun coachingSets(before: Long) = setDao.coachingSets(before)
+
     fun getAllExercises(): Flow<List<ExerciseEntity>> {
         return exerciseDao.getAllExercises()
     }

@@ -95,7 +95,6 @@ fun NoteEditor(
     val setHistory by viewModel.setHistory.collectAsState()
     LaunchedEffect(setHistory) { setHistory?.let(state::useHistory) }
     // #308: last sessions from the derived index, once per editor; the pill only reads them.
-    LaunchedEffect(viewModel) { viewModel.loadSuggestionHistory(beforeTimestamp = state.noteTimestamp) }
     val suggestionHistory by viewModel.suggestionHistory.collectAsState()
     LaunchedEffect(suggestionHistory) { suggestionHistory?.let(state::useSuggestionHistory) }
 
@@ -149,6 +148,7 @@ fun NoteEditor(
     }
 
     val timer = if (isLastNote) rememberWorkoutTimer(state.noteTimestamp, startTimerOnOpen) else null
+    if (timer != null) SetNotification(state, timer, settings.defaultWeightUnit)
     // Save through the normal editor queue before the tab completes the stored snapshot.
     val deadline = if (timer != null && !showLearnings && editAsTextIndex == null &&
         menuPage == EditorMenuPage.CLOSED) state.idleFinishAt(timer.runningSince) else null

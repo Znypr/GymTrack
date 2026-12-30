@@ -14,6 +14,8 @@ This policy covers the Android app **ZnyprFit** (package `app.znypr.gymtrack`, f
 - Android may back up your data to **your own Google account** (Auto Backup). You can turn this off.
 - You can export backup and CSV files. Those files are yours, and you decide where they go.
 
+The app automatically keeps up to seven full recovery copies in private phone storage when finished workouts change. These copies can include notes and deleted records. Pause future backups under Settings → Data. Uninstalling removes local copies. Export copies separately for protection against losing the phone. Optional effort labels and equipment comparisons are processed locally. The optional lock screen timer may display suggested reps and weight in notifications, depending on Android privacy settings.
+
 ## 1. Who is responsible (controller)
 
 The publisher of ZnyprFit is an individual developer in Germany:

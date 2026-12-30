@@ -348,7 +348,7 @@ private fun SetItem(
                 // keypad presses never recompute it; nothing shows while a hint is open.
                 val showGhost = mode == KeypadMode.LIVE && entry.isBlank() && keypadGuard == null
                 val blockTexts = if (showGhost) (info.exerciseIndex until index).map { state.lines[it].text.value.text } else emptyList()
-                val ghost = remember(showGhost, blockTexts, state.suggestionHistory, state.lines[index].id) {
+                val ghost = remember(showGhost, blockTexts, state.suggestionHistory, state.lines[index].id, state.lines[info.exerciseIndex].flag.value, state.effort(state.lines.getOrNull(index - 1)?.id)) {
                     if (showGhost) state.ghostSuggestion(index) else null
                 }
                 ActiveSetRow(

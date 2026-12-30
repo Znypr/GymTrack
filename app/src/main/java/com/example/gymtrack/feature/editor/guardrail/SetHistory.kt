@@ -100,6 +100,7 @@ class SetHistory internal constructor(private val byKey: Map<String, ExerciseHis
             excludeTimestamp: Long?,
             defaultUnit: String,
             parser: WorkoutParser = WorkoutParser(),
+            onParsed: (NoteLine, List<ParsedSetDTO>) -> Unit = { _, _ -> },
         ): SetHistory {
             val sessions = mutableMapOf<String, MutableList<HistorySession>>()
             val keyCache = HashMap<Pair<String, ExerciseFlag>, String?>()
@@ -108,6 +109,7 @@ class SetHistory internal constructor(private val byKey: Map<String, ExerciseHis
                 .sortedByDescending { it.timestamp }
                 .forEach { note ->
                     val sets = runCatching { parser.parseWorkout(note.text, defaultUnit, note.rowMetadata) }.getOrNull() ?: return@forEach
+                    onParsed(note, sets)
                     val rests = restsByKey(note, parser, defaultUnit, keyCache)
                     sets.groupBy { it.exerciseIdentity.strictComparisonKey }.forEach { (key, group) ->
                         sessions.getOrPut(key) { mutableListOf() } +=

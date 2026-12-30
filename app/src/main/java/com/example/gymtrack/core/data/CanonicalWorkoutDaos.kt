@@ -7,6 +7,8 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
+data class BackupRevision(val stamp: Long, val changed: Long)
+
 @Dao
 interface CanonicalWorkoutDao {
     /** Match History and Stats for older finished workouts with derived sets. Omit raw notes. */
@@ -14,7 +16,7 @@ interface CanonicalWorkoutDao {
         SELECT w.started_at AS startMs, w.ended_at AS endMs, c.name AS category,
                we.position AS position, e.canonical_name AS exercise,
                s.repetitions AS reps, s.weight AS weight, s.weight_unit AS unit,
-               s.duration_seconds AS seconds
+               s.duration_seconds AS seconds, s.performed_at_offset_seconds AS `offset`
         FROM (SELECT * FROM workouts WHERE status = 'COMPLETED'
               OR EXISTS (SELECT 1 FROM sets WHERE sets.workoutId = workouts.legacy_timestamp)
               ORDER BY started_at DESC, id LIMIT 90) AS w
@@ -25,6 +27,12 @@ interface CanonicalWorkoutDao {
         ORDER BY w.started_at DESC, w.id, we.position, s.position
     """)
     fun observeAssistantRows(): Flow<List<AssistantRow>>
+
+    @Query("""SELECT legacy_timestamp AS stamp, updated_at AS changed FROM workouts
+              WHERE legacy_timestamp IS NOT NULL AND (status = 'COMPLETED' OR EXISTS (
+                  SELECT 1 FROM sets WHERE sets.workoutId = workouts.legacy_timestamp))
+              ORDER BY legacy_timestamp""")
+    fun backupRevisions(): Flow<List<BackupRevision>>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(workout: CanonicalWorkoutEntity): Long

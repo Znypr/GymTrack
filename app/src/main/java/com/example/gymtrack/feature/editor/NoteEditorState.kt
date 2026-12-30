@@ -28,7 +28,8 @@ import com.example.gymtrack.feature.editor.guardrail.SetHistory
 import com.example.gymtrack.feature.suggest.ExerciseKind
 import com.example.gymtrack.feature.suggest.ExerciseSuggestion
 import com.example.gymtrack.feature.suggest.LoadUnit
-import com.example.gymtrack.feature.suggest.SuggestionEngine
+import com.example.gymtrack.feature.suggest.adaptiveSuggestion
+import com.example.gymtrack.core.util.Effort
 import com.example.gymtrack.feature.suggest.SuggestionHistory
 import com.example.gymtrack.feature.suggest.TodaySet
 import com.example.gymtrack.feature.suggest.TrainingGoal
@@ -139,6 +140,17 @@ class NoteEditorState internal constructor(
      */
     val noteTimestamp: Long = initialNote?.timestamp ?: clock()
     private var lastEnter: Long = noteTimestamp
+    private val efforts = mutableStateMapOf<Long, Effort>()
+    internal val latestSetId: Long? get() = lines.indices.filter {
+        lines[it].id in committedRowIds && !isMainRow(it) && lines[it].text.value.text.isNotBlank()
+    }.maxByOrNull { parseDurationSeconds(timestamps[it]) }?.let { lines[it].id }
+    internal fun effort(id: Long?) = id?.let { efforts[it] }
+    internal fun rate(id: Long, effort: Effort) {
+        if (finishing || id != latestSetId) return
+        if (efforts[id] == effort) efforts.remove(id) else efforts[id] = effort
+        markDirty()
+        saveNote(isLastNote = false, exit = false)
+    }
     private val timings = mutableStateMapOf<Long, SetTiming>()
     internal fun timing(rowId: Long) = timings[rowId]
     internal var lastSetEnd by mutableStateOf<Long?>(null)
@@ -148,7 +160,7 @@ class NoteEditorState internal constructor(
     internal val canTimeSet: Boolean get() = keypadMode == KeypadMode.LIVE &&
         keypadRowId == lines.lastOrNull()?.id && keypadRowId != null && !isMainRow(lines.lastIndex)
 
-    internal fun toggleSetClock() {
+    internal fun toggleSetClock(commitFilled: Boolean = true) {
         if (finishing || !canTimeSet) return
         val row = lines.last()
         val current = pendingTiming
@@ -157,7 +169,7 @@ class NoteEditorState internal constructor(
             timings[row.id] = SetTiming(now, null, lastSetEnd?.let { (now - it).coerceAtLeast(0L) })
         } else if (current.endMillis == null) {
             timings[row.id] = current.copy(endMillis = maxOf(now, current.startMillis))
-            if (row.text.value.text.isNotBlank()) {
+            if (commitFilled && row.text.value.text.isNotBlank()) {
                 onKeypadNext()
                 return
             }
@@ -268,7 +280,7 @@ class NoteEditorState internal constructor(
         val ex = exerciseIndexOf(index)
         val name = lines[ex].text.value.text
         if (name.isBlank()) return null
-        val sessions = suggestionHistory.forExercise(name)
+        val sessions = suggestionHistory.matching(name, lines[ex].flag.value)
         if (sessions.isEmpty()) return null
         val earlierRows = (ex + 1 until index).filter { lines[it].text.value.text.isNotBlank() }
         if (earlierRows.any { lines[it].id in guardHints }) return null
@@ -276,7 +288,7 @@ class NoteEditorState internal constructor(
         val texts = earlierRows.map { lines[it].text.value.text }
         val today = texts.mapIndexed { i, text -> todaySet(setRowDisplay(text, texts.subList(0, i), settings.defaultWeightUnit), defaultUnit) }
         val usualRest = runCatching { guardrails.usualRestSeconds(name, lines[ex].flag.value) }.getOrNull()
-        return SuggestionEngine.suggest(sessions, today, trainingGoal, ExerciseKind.guess(name), usualRest)
+        return adaptiveSuggestion(sessions, today, trainingGoal, ExerciseKind.guess(name), usualRest, earlierRows.lastOrNull()?.let { efforts[lines[it].id] })
             .takeIf { it.next != null }
     }
 
@@ -326,6 +338,7 @@ class NoteEditorState internal constructor(
         if (initialNote != null) {
             parseNoteRowMetadata(initialNote.rowMetadata).forEachIndexed { index, meta ->
                 val row = lines.getOrNull(index) ?: return@forEachIndexed
+                meta.effort?.let { efforts[row.id] = it }
                 meta.timing?.let { timings[row.id] = it }
             }
             restoreIntervalAnchor()
@@ -352,7 +365,7 @@ class NoteEditorState internal constructor(
             (lines.last().text.value.text.isBlank() || lines.last().id in committedRowIds)
 
     /** Replace only the unused final exercise or append a new block. Never retitle a logged set. */
-    internal fun chooseMovement(name: String): Boolean {
+    internal fun chooseMovement(name: String, mode: ExerciseFlag = ExerciseFlag.BILATERAL): Boolean {
         if (!canChooseMovement || name.isBlank() || name.any { it == '\n' || it == '\r' }) return false
         val last = lines.lastIndex
         val ex = exerciseIndexOf(last)
@@ -370,6 +383,8 @@ class NoteEditorState internal constructor(
         pendingExerciseFocusRowId = null
         releaseFocusTick++
         markDirty()
+        lines[title].flag.value = mode
+        if (unused) lines[last].flag.value = mode
         lines[title].text.value = TextFieldValue(name)
         commitRow(title, name)
         return true
@@ -872,7 +887,7 @@ class NoteEditorState internal constructor(
         val validFlags = range.map { flags.getOrElse(it) { ExerciseFlag.BILATERAL } }
         val rowMetadata = buildNoteRowMetadata(validTimestamps, validFlags, lines.map { row ->
             timings[row.id]?.takeIf { !finishWorkout || row.id in committedRowIds }
-        })
+        }, lines.map { efforts[it.id] })
         val isNew = persistence.currentId == -1L
         val isEmpty = plainContent.isBlank() && persistence.currentTitle.isBlank() && persistence.currentLearnings.isBlank()
         if (isNew && isEmpty) {

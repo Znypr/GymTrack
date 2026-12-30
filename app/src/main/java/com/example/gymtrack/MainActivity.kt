@@ -69,6 +69,9 @@ class MainActivity : ComponentActivity() {
             com.example.gymtrack.core.data.AssistantFile.observe(applicationContext, db.canonicalWorkoutDao())
         }
 
+        lifecycleScope.launch(Dispatchers.IO) {
+            com.example.gymtrack.core.backup.RollingBackups.observe(applicationContext, db, backupRepository)
+        }
         setContent {
             LaunchedEffect(Unit) {
                 withContext(Dispatchers.IO) {

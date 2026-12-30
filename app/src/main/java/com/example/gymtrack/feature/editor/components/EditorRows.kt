@@ -586,9 +586,11 @@ internal fun GhostPill(
                 modifier = outline.padding(horizontal = 10.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("history", style = tokens.type.label, color = c.inkMuted)
+                Text("Coach", style = tokens.type.label, color = c.inkMuted)
                 Spacer(Modifier.width(6.dp))
                 Text(label, style = tokens.type.body, fontWeight = FontWeight.SemiBold, color = c.inkMuted)
+                Text("Why?", style = tokens.type.small, color = c.action,
+                    modifier = Modifier.clickable { whyOpen = true }.padding(horizontal = 8.dp, vertical = 6.dp))
             }
         }
         DropdownMenu(

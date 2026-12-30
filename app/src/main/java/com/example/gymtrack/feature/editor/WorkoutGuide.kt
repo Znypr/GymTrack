@@ -7,7 +7,9 @@ import com.example.gymtrack.core.data.WeightUnit
 import com.example.gymtrack.core.muscle.*
 import com.example.gymtrack.feature.suggest.*
 
-internal data class Movement(val name: String, val targets: MuscleMapping?)
+internal data class Movement(val name: String, val targets: MuscleMapping?, val setup: Setup? = null) {
+    val label: String get() = setup?.label ?: name
+}
 internal data class GuideContext(
     val week: WeeklyMuscleSummary? = null,
     val mappings: Map<String, MuscleMapping> = emptyMap(),
@@ -77,16 +79,26 @@ internal fun rankMovements(
         else -> emptyList()
     }.map { movementNames[it - 1] }
     val range = GoalPolicy.of(goal)?.weeklySetsPerMuscle
-    val candidates = (preferred + history.exerciseNames + movementNames).distinctBy { it.lowercase() }
+    val custom = history.setups.map { setup ->
+        val mapped = data.movement(setup.title)
+        mapped.copy(targets = mapped.targets ?: data.movement(setup.base).targets, setup = setup)
+    }
+    val candidates = custom + (preferred + history.exerciseNames + movementNames).distinctBy { it.lowercase() }
+        .filterNot { name -> custom.any { it.name.equals(name, true) } }.map { data.movement(it) }
     // Compute scores once per candidate, never on a keypad stroke or timer tick.
-    return candidates.map { name ->
-        val item = data.movement(name)
+    return candidates.map { item ->
+        val name = item.name
         val muscles = item.targets?.primary.orEmpty()
-        val sessions = history.forExercise(name)
-        var score = if (name in preferred) 50 else 0
+        val sessions = item.setup?.sessions ?: history.forExercise(name)
+        val affinity = item.setup?.affinity(category, live.exercises.size) ?: 0
+        var score = if (name in preferred || affinity > 0) 50 else 0
+        score += affinity
+        if (stalled(sessions)) score -= 15
         if (sessions.isNotEmpty()) score += 12
-        if (name.equals(current, true) && live.exercises.none { it.equals(name, true) }) score += 60
-        if (live.exercises.any { it.equals(name, true) }) score -= 90
+        if (name.equals(current, true) && live.exercises.none { it.equals(name, true) }) score += 130
+        if (live.exercises.any { done -> done.equals(name, true) || history.setups.any { setup ->
+                setup.title.equals(done, true) && setup.base.equals(item.setup?.base ?: name, true)
+            } }) score -= 150
         if (range != null && data.week != null) {
             val volumes = muscles.map { (data.week.muscles[it]?.effectiveSets ?: 0f) + live.counts.getOrDefault(it, 0f) }
             if (volumes.any { it >= range.last }) score -= 70

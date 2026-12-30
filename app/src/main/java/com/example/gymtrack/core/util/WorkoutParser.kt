@@ -27,6 +27,7 @@ data class ParsedSetDTO(
     val headerAbsolute: String? = null,
     val headerRelative: String? = null,
     val measuredRestSeconds: Int? = null,
+    val effort: Effort? = null,
 )
 
 class WorkoutParser {
@@ -529,6 +530,7 @@ class WorkoutParser {
                             relativeTime = setInterval.find(visibleMetadataPart)?.groupValues?.get(1),
                             absoluteTime = absoluteTimes.getOrNull(index)?.takeIf(String::isNotBlank),
                             headerIndex = headerIndex,
+                            effort = metadata.getOrNull(index)?.effort,
                             headerRelative = currentRelTime,
                             headerAbsolute = currentAbsTime,
                             measuredRestSeconds = metadata.getOrNull(index)?.timing?.restMillis?.let { (it / 1000).toInt() },

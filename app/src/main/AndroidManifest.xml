@@ -3,6 +3,7 @@
 
     <!-- #349: the optional rest countdown ends with one quiet buzz (no sound). Normal permission. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Android Auto Backup is ON on purpose (#339) with explicit include rules:
          database + settings only. See docs/BACKUP_FORMAT.md before changing. -->

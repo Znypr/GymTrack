@@ -23,7 +23,19 @@ Use the separate ZnyprFit Debug install for device testing. It has its own local
 
 The editor keeps each measured start, end and preceding rest in optional trailing columns of the note's row metadata, in milliseconds. Ordinary rows retain the original two-column format. The app backup includes row metadata. CSV does not preserve all timing details. Legacy set clocks are corrected on subsequent parsing and saving. Existing stored rows are not rewritten in bulk.
 
-Exercise ranking is local. It considers category, recent sessions, already logged movements and optional goal ranges. Three identical first sets trigger a question about effort. They do not prove a plateau. Live volume uses the current session's inferred working sets and fractional primary/secondary credits. A missing mapping makes totals incomplete.
+## Equipment and suggestions
+
+The coach reads up to 120 earlier workouts with stored sets and keeps up to eight comparable sessions per setup. It uses stored units, equipment, brand, grip or angle when recognised, and one-sided versus two-sided work. If the parsed sets and stored weights disagree, it skips the session. A bare exercise name cannot tell which physical machine is available. Choose the labelled setup from Coach when changing machines.
+
+The suggested movement reflects exercise order in your category, already logged movements and optional weekly targets. Tap the suggested name to use it. Tap a suggested set to fill the entry, or Why? for the reasoning. Check the load before lifting. The first suggestion is a working set. Warm-up suggestions depend on the selected goal.
+
+The coach checks comparable working sets and today's rep changes. Three comparable sessions with no gain in total reps can surface an alternative. This is a prompt to experiment. It cannot determine the cause or how close a set was to failure. Optional Easy, Steady and Hard labels in Coach are saved with the set. Tap the same choice to remove it. Historical labels are kept in full backups.
+
+## Timing and recovery
+
+- Enable Lock screen timer in Settings → Preferences or the active workout menu. Allow notifications and leave the editor on a live set row. The silent notification starts and stops the clock. Tap Log only if the shown suggestion matches what you did. Reopen the app to change reps or weight. Lock screen visibility depends on Android preferences. Closing the editor or killing the process ends the live controls.
+- A finish recorded at least an hour after the last timed set is treated as idle time in duration calculations. The historical source record is preserved. Longer pauses between actual sets retain the separate session-gap rule.
+- Settings → Data → Automatic backups shows up to seven private recovery copies. A change to finished workout revisions triggers a new copy while the app runs. Each archive is read back and checked before rotation. Export any copy to another location for protection against uninstall or loss of the device. Restore from backup replaces the current database.
 
 ## Optional Drive file
 

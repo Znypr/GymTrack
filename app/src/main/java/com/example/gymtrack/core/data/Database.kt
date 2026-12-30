@@ -256,6 +256,11 @@ interface ExerciseDao {
 
 @Dao
 interface SetDao {
+    @Query("""SELECT * FROM sets WHERE workoutId IN (
+        SELECT DISTINCT workoutId FROM sets WHERE workoutId < :before ORDER BY workoutId DESC LIMIT 120
+    ) ORDER BY workoutId DESC, setId""")
+    suspend fun coachingSets(before: Long): List<SetEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSets(sets: List<SetEntity>)
 

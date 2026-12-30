@@ -1,5 +1,9 @@
 package com.example.gymtrack.feature.suggest
 
+import com.example.gymtrack.core.data.ExerciseFlag
+import com.example.gymtrack.core.util.WorkoutParser
+import com.example.gymtrack.core.util.buildNoteRowMetadata
+
 /*
  * The editor's in-memory history snapshot for suggestions (#308). Built once when the editor
  * opens, off the main thread; lookups are map reads (cached per typed name). Pure Kotlin: the
@@ -38,12 +42,29 @@ class SuggestionHistory(
     private val byLowerName = byName.entries.associate { it.key.lowercase() to it.value }
     private val cache = java.util.concurrent.ConcurrentHashMap<String, List<PastSession>>()
 
-    internal val exerciseNames: Set<String> get() = byName.keys
+    internal var setups = emptyList<Setup>()
+        private set
+    internal constructor(names: Map<String, List<PastSession>>, variants: List<Setup>) : this(names) {
+        setups = variants
+    }
+    internal val exerciseNames: Set<String> get() = byName.keys + setups.map { it.title }
+    internal fun matching(title: String, flag: ExerciseFlag): List<PastSession> {
+        if (setups.isEmpty()) return forExercise(title)
+        val side = flag == ExerciseFlag.UNILATERAL
+        return cache.getOrPut("$side:$title") {
+            val exact = setups.firstOrNull { it.title.equals(title.trim(), true) && (it.flag == ExerciseFlag.UNILATERAL) == side }
+            if (exact != null) return@getOrPut exact.sessions
+            val meta = buildNoteRowMetadata(listOf("", ""), listOf(flag, flag))
+            val parsed = WorkoutParser().parseWorkout("$title\n      1x 1", rowMetadata = meta).firstOrNull()
+            parsed?.let { p -> setups.firstOrNull { it.key == setupKey(p, title) }?.sessions }.orEmpty()
+        }
+    }
 
-    val exerciseCount: Int get() = byName.size
+    val exerciseCount: Int get() = byName.size + setups.size
 
     /** Sessions of the exercise typed as [typedName]; empty when there is no history. */
     fun forExercise(typedName: String): List<PastSession> {
+        if (setups.isNotEmpty()) return matching(typedName, ExerciseFlag.BILATERAL)
         val key = typedName.trim()
         if (key.isEmpty()) return emptyList()
         return cache.getOrPut(key) {

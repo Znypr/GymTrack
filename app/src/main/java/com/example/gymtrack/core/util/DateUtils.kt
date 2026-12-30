@@ -298,10 +298,19 @@ fun noteWorkoutDuration(
     startMillis: Long,
     finishedAtMillis: Long? = null,
 ): WorkoutDuration? {
-    val offsets = parseNoteText(text, rowMetadata).second
-        .filter(String::isNotBlank)
-        .map(::parseDurationSeconds)
+    val (lines, times) = parseNoteText(text, rowMetadata)
+    val sets = times.indices.filter { i ->
+        i > 0 && lines[i].isNotBlank() && lines[i - 1].isNotBlank() && times[i].isNotBlank()
+    }.map { parseDurationSeconds(times[it]) }
+    val offsets = sets.ifEmpty { times.filter(String::isNotBlank).map(::parseDurationSeconds) }
     val finishedOffset = finishedAtMillis
         ?.let { ((it - startMillis) / 1_000L).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt() }
+    val end = sets.maxOrNull()
+    if (end != null && finishedOffset != null && isLateFinish(end, finishedOffset)) {
+        return workoutDuration(offsets)?.copy(endedByGap = true)
+    }
     return workoutDuration(offsets, finishedOffset)
 }
+
+// A late Finish should not add an hour of idle time. Long breaks between real sets are separate.
+internal fun isLateFinish(lastSet: Int, finish: Int) = lastSet > 0 && finish - lastSet >= 3600

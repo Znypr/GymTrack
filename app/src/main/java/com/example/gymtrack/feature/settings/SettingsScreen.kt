@@ -184,6 +184,7 @@ private fun SettingsMain(
                         contentDescriptions = listOf("24-hour clock", "12-hour clock"),
                     )
                 }
+                com.example.gymtrack.feature.editor.NotificationSwitch()
                 RowDivider(12)
                 ThemeChoiceBlock(settings.themeChoice) { choice -> update { copy(themeChoice = choice) } }
             }
@@ -237,6 +238,8 @@ private fun SettingsMain(
                     onClick = onCreateBackup,
                 )
                 RowDivider(21)
+                RecoverySettings()
+                RowDivider(74)
                 AssistantFileSettings()
                 RowDivider(73)
                 NavRow(

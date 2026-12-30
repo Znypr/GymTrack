@@ -21,6 +21,9 @@ import com.example.gymtrack.core.ui.components.AppBottomSheet
 import com.example.gymtrack.core.ui.components.BodyMap
 import com.example.gymtrack.core.ui.theme.GymTrackTheme
 import com.example.gymtrack.feature.suggest.GoalPolicy
+import com.example.gymtrack.feature.suggest.stalled
+import com.example.gymtrack.core.util.Effort
+import com.example.gymtrack.core.data.ExerciseFlag
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
 
@@ -46,9 +49,11 @@ internal fun GuideControls(state: NoteEditorState, model: EditorViewModel, categ
     }
     val history = state.suggestionHistory
     val goal = state.trainingGoal
-    val first by produceState<String?>(null, category, data, history, goal, live.exercises.isEmpty()) {
-        value = if (live.exercises.isEmpty()) withContext(Dispatchers.Default) {
-            rankMovements(category, data, live, history, goal, null).firstOrNull()?.name
+    val between = state.lines.lastOrNull()?.text?.value?.text.isNullOrBlank() &&
+        (state.lines.size <= 1 || state.lines[state.lines.lastIndex - 1].text.value.text.isBlank())
+    val first by produceState<Movement?>(null, category, data, history, goal, live, between) {
+        value = if (between) withContext(Dispatchers.Default) {
+            rankMovements(category, data, live, history, goal, null).firstOrNull()
         } else null
     }
     val t = GymTrackTheme.tokens
@@ -58,8 +63,13 @@ internal fun GuideControls(state: NoteEditorState, model: EditorViewModel, categ
         }
         val totals = live.counts.entries.sortedByDescending { it.value }.take(3)
             .joinToString(" · ") { "${it.key.label} ${it.value.setCount()}" }
-        TextButton(onClick = { open = true }, modifier = Modifier.weight(1f)) {
-            Text(totals.ifEmpty { first?.takeIf { state.lines.first().text.value.text.isBlank() }?.let { "Try $it ›" } ?: "Muscle map" }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        val suggested = first?.takeIf { between && state.canChooseMovement }
+        TextButton(onClick = {
+            if (suggested == null) open = true
+            else state.chooseMovement(suggested.name, suggested.setup?.flag ?: ExerciseFlag.BILATERAL)
+        }, modifier = Modifier.weight(1f)) {
+            Text(suggested?.let { "Use ${it.label} ›" } ?: totals.ifEmpty { "Muscle map" },
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = t.type.small, color = t.colors.ink)
         }
         SetClock(state)
@@ -152,10 +162,12 @@ private fun GuideSheet(
         tab > 0 && partial && v == 0f -> MuscleLevel.UNMAPPED
         else -> MuscleLevel.forWeeklySets(v)
     } }
-    fun pick(name: String) { if (state.chooseMovement(name)) close() }
+    fun pick(item: Movement) {
+        if (state.chooseMovement(item.name, item.setup?.flag ?: ExerciseFlag.BILATERAL)) close()
+    }
     fun slide(index: Int) { scope.launch { pager.animateScrollToPage(index.mod(guide.size)) } }
     val filtered = remember(query, guide) {
-        guide.filter { item -> item.name.contains(query, true) ||
+        guide.filter { item -> item.name.contains(query, true) || item.setup?.base?.contains(query, true) == true ||
             item.targets?.primary?.any { it.label.contains(query, true) } == true }
     }
     LazyColumn(Modifier.fillMaxWidth().imePadding().padding(horizontal = 16.dp), state = list,
@@ -164,30 +176,51 @@ private fun GuideSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { selected = null; slide(pager.currentPage - 1) }) { Text("‹ Prev") }
                 HorizontalPager(pager, Modifier.weight(1f)) { index ->
-                    Text(guide[index].name, style = t.type.title, color = t.colors.ink)
+                    Text(guide[index].label, style = t.type.title, color = t.colors.ink)
                 }
                 TextButton(onClick = { selected = null; slide(pager.currentPage + 1) }) { Text("Next ›") }
             }
             Text(mapping?.let { "Primary · " + it.primary.joinToString { m -> m.label } } ?: "Muscles not mapped", style = t.type.body)
             if (!mapping?.secondary.isNullOrEmpty()) Text("Secondary · " + mapping!!.secondary.joinToString { it.label }, style = t.type.small)
-            val sessions = history.forExercise(move.name)
+            val sessions = move.setup?.sessions ?: history.forExercise(move.name)
+            if (move.setup != null) Text("Based on ${sessions.size} recent sessions with this setup", style = t.type.small)
+            else if (sessions.isEmpty()) Text("No matching setup yet. Log your usual set to establish a baseline.", style = t.type.small)
             sessions.firstOrNull()?.sets?.firstOrNull()?.let { first ->
                 val load = if (first.load > 0) " × ${first.load.toString().removeSuffix(".0")} ${first.unit.label}" else " reps"
                 Text("Last first set · ${first.reps}$load", style = t.type.body)
             }
-            if (repeatedFirstSet(sessions)) Text("Same first set in three sessions. Did it feel easier? Swipe for alternatives.", style = t.type.small)
+            val forecast = remember(sessions, state.trainingGoal) {
+                com.example.gymtrack.feature.suggest.adaptiveSuggestion(sessions, emptyList(), state.trainingGoal,
+                    com.example.gymtrack.feature.suggest.ExerciseKind.guess(move.name), null, null)
+            }
+            forecast.next?.let { next ->
+                Text("First working set · " + next.label(next.unit) + " " + next.unit.label, style = t.type.body, color = t.colors.action)
+                if (!stalled(sessions)) Text(forecast.whyLines(next.unit).getOrNull(1)?.text.orEmpty(), style = t.type.small)
+            }
+            if (stalled(sessions)) Text("No increase in total reps across three matched sessions. Try another variation below.", style = t.type.small)
             val similar = (1 until guide.size).map { (pager.currentPage + it) % guide.size }
                 .firstOrNull { index -> guide[index].targets?.primary?.any { it in mapping?.primary.orEmpty() } == true }
-            if (similar != null && repeatedFirstSet(sessions)) {
-                Text("Alternative · ${guide[similar].name}", style = t.type.body)
+            if (similar != null && stalled(sessions)) {
+                TextButton(onClick = { selected = null; slide(similar) }) { Text("Try ${guide[similar].label} →") }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = { pick(move.name) }, enabled = state.canChooseMovement, modifier = Modifier.weight(1f)) {
+                Button(onClick = { pick(move) }, enabled = state.canChooseMovement, modifier = Modifier.weight(1f)) {
                     Text("Use exercise")
                 }
                 if (similar != null) TextButton(onClick = { selected = null; slide(similar) }) { Text("Machine busy") }
             }
             if (!state.canChooseMovement) Text("Finish or clear the current entry first.", style = t.type.small)
+        }
+        state.latestSetId?.let { id ->
+            item {
+                Text("Last set effort · optional", style = t.type.small)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Effort.entries.forEach { effort ->
+                        FilterChip(selected = state.effort(id) == effort, onClick = { state.rate(id, effort) },
+                            label = { Text(effort.name.lowercase().replaceFirstChar { it.uppercase() }) })
+                    }
+                }
+            }
         }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -235,9 +268,9 @@ private fun GuideSheet(
             OutlinedTextField(query, { query = it }, label = { Text("Exercise or muscle") }, singleLine = true,
                 modifier = Modifier.fillMaxWidth())
         }
-        items(filtered, key = { it.name }) { item ->
-            TextButton(onClick = { pick(item.name) }, enabled = state.canChooseMovement, modifier = Modifier.fillMaxWidth()) {
-                Text(item.name, style = t.type.body)
+        items(filtered, key = { it.setup?.let { s -> "setup:" + s.key } ?: "exercise:" + it.name }) { item ->
+            TextButton(onClick = { pick(item) }, enabled = state.canChooseMovement, modifier = Modifier.fillMaxWidth()) {
+                Text(item.label, style = t.type.body)
             }
         }
     }

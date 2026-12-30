@@ -24,6 +24,14 @@ object HelpContent {
 
     val faq: List<FaqEntry> = listOf(
         FaqEntry(
+            "How does Coach use my history?",
+            "Coach learns exercise order and working sets from your recent logs. Choose a familiar machine and side from Coach. Tap a suggested set to fill it or Why? for the reasoning. The effort buttons are optional.",
+        ),
+        FaqEntry(
+            "How do I time sets with my phone locked?",
+            "Enable Lock screen timer in Preferences or the workout menu and allow notifications. Leave the editor on an open set. Start and end a set from the notification. Only tap Log if the reps and weight match what you did.",
+        ),
+        FaqEntry(
             "How do I log a set?",
             "Type the exercise name, press Enter, then type reps × weight on the keypad, e.g. 8 X 80, and press Enter. " +
                 "Each Enter saves the set and opens the next one.",

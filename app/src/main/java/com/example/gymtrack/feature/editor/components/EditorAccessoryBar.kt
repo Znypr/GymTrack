@@ -290,6 +290,7 @@ private fun EditorOverflowMenu(
                     modifier = Modifier.testTag(EDITOR_MENU_NOTES_TEST_TAG),
                 )
                 if (timer != null) {
+                    com.example.gymtrack.feature.editor.NotificationSwitch { onPageChange(EditorMenuPage.CLOSED) }
                     Text(
                         if (timer.isRunning) "Auto-end after 1 hour idle" else "Auto-end paused",
                         style = tokens.type.small, color = c.inkMuted, modifier = Modifier.padding(horizontal = 16.dp),

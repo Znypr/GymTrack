@@ -24,6 +24,7 @@ data class AssistantRow(
     val weight: Double?,
     val unit: String?,
     val seconds: Int?,
+    val offset: Int? = null,
 )
 
 private fun String.field() = replace(Regex("[\\p{Cntrl}]+"), " ").trim().take(100)
@@ -37,7 +38,13 @@ internal fun assistantText(rows: List<AssistantRow>, zone: ZoneId): String = bui
         val first = workout.first()
         appendLine()
         append("Start ${time.format(Instant.ofEpochMilli(start))}")
-        first.endMs?.takeIf { it >= start }?.let { append(" | End ${time.format(Instant.ofEpochMilli(it))}") }
+        first.endMs?.takeIf { it >= start }?.let { raw ->
+            val last = workout.mapNotNull { it.offset }.maxOrNull()
+            val adjusted = last != null && com.example.gymtrack.core.util.isLateFinish(last, ((raw - start) / 1000).toInt())
+            val end = if (adjusted) start + checkNotNull(last) * 1000L else raw
+            append(" | End ${time.format(Instant.ofEpochMilli(end))}")
+            if (adjusted) append(" (last logged set)")
+        }
         first.category?.let { append(" | ${it.field()}") }
         appendLine()
         for ((_, group) in workout.filter { it.exercise != null }.groupBy { it.position }) {

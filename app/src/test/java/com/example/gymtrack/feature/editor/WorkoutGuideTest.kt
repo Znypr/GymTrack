@@ -8,6 +8,32 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WorkoutGuideTest {
+    @Test fun notificationEndWaitsForExplicitLogAndEffortSurvivesReopen() {
+        val d = NoteEditorDriver()
+        d.state.chooseMovement("Bench Press")
+        d.state.toggleSetClock(commitFilled = false)
+        d.type(1, "8x 50")
+        d.advance(35)
+        d.state.toggleSetClock(commitFilled = false)
+        assertEquals(35000L, d.state.pendingTiming?.workMillis)
+        assertFalse(d.state.hasLoggedSet)
+        d.advance(15)
+        d.state.onKeypadNext()
+        d.state.rate(d.state.latestSetId!!, com.example.gymtrack.core.util.Effort.HARD)
+        val again = NoteEditorDriver(d.lastSave.toNoteLine(), d.now)
+        assertEquals(com.example.gymtrack.core.util.Effort.HARD, again.state.effort(again.state.latestSetId))
+        assertEquals(35000L, parseNoteRowMetadata(d.lastSave.rowMetadata)[1].timing?.workMillis)
+    }
+
+    @Test fun replacingAnUnusedSetupChangesBothHeaderAndOpenRowSide() {
+        val d = NoteEditorDriver()
+        d.state.chooseMovement("Leg Press")
+        d.state.chooseMovement("Leg Extension", com.example.gymtrack.core.data.ExerciseFlag.UNILATERAL)
+        d.typeAndEnter(1, "8x 40")
+        val rows = parseNoteRowMetadata(d.lastSave.rowMetadata)
+        assertTrue(rows.take(2).all { it.flag == com.example.gymtrack.core.data.ExerciseFlag.UNILATERAL })
+    }
+
     @Test fun `swapping unstarted exercise leaves logged blocks intact`() {
         val d = NoteEditorDriver()
         assertTrue(d.state.chooseMovement("Leg Press"))
