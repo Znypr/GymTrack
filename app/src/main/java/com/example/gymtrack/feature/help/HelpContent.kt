@@ -58,8 +58,8 @@ object HelpContent {
         ),
         FaqEntry(
             "Where is my data? Does it leave my phone?",
-            "Workouts are stored locally. Optional assistant summaries go to the file you choose. Drive and connected assistants may process that file. ZnyprFit has no account, no ads, no analytics and no internet " +
-                "permission. Android may include the app's data in your own Google backup; you can turn that off.",
+            "Workouts are stored locally. Optional assistant summaries go to the file you choose. Drive and connected assistants may process that file. ZnyprFit has no account, ads or analytics. The Release Check tester build contacts GitHub for updates. " +
+                "You can disable automatic checks in Settings. Android may include the app's data in your own Google backup; you can turn that off.",
         ),
         FaqEntry(
             "How do I delete all my data?",

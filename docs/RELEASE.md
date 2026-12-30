@@ -79,6 +79,16 @@ If neither is complete, `bundleRelease` and `assembleRelease` stop at the `requi
 - `-Pgymtrack.allowUnsignedRelease=true` builds an **unsigned** AAB/APK with a warning. CI uses it before the secrets exist. Play rejects unsigned uploads.
 - The `releaseCheck` build type (`assembleReleaseCheck`) is the release build with identical R8 settings, signed with the local debug key and installed as `app.znypr.gymtrack.releasecheck`, so it sits beside the real app and never touches its data. Use it to smoke-test the minified build on a device. Never upload it.
 
+### In-app updates for local testers
+
+The Release Check package alone requests internet and package-install permissions. Its first installation still uses Android's installer. A daily check on open or resume reads the most recent 30 releases from the repository. Settings provides a manual check and an automatic-check toggle. No workout information is included in the request.
+
+Publishing remains a separate decision. Keep all tester packages local until explicitly approved. The personal repair package contains reviewed fingerprints and must stay private. A clean build must exclude `assets/reviewed-workouts.txt`. Do not distribute a debug-signed package as a production release.
+
+The updater recognises assets named `ZnyprFit-releaseCheck-<versionCode>.apk` on a published release or prerelease, with a SHA-256 digest and size in the release metadata. Use a simple tag such as `tester-123`. The app checks the digest and requires its own package, a higher version code and the same signing certificate. Keep the original signing key safe. Android handles confirmation. If the signature differs, stop and investigate before changing the installation.
+
+Test a full update on a spare device before wider distribution. Cover cancellation, denied installation access, offline use, a changed signature, a corrupt download and two consecutive launches. Compare the number of workouts, the newest draft and user preferences. The Play package has a separate identity and needs its own distribution channel.
+
 ### Create the upload key (once)
 
 Run in a terminal (JDK `keytool`; Android Studio bundles one under `jbr\bin`). It asks for the passwords interactively, so they stay out of shell history:

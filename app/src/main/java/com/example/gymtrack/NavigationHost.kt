@@ -89,7 +89,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val CURRENT_DATABASE_SCHEMA_VERSION = 10
+private const val CURRENT_DATABASE_SCHEMA_VERSION = com.example.gymtrack.core.data.NOTE_DATABASE_VERSION
 
 @Composable
 fun NavigationHost(
@@ -130,6 +130,10 @@ fun NavigationHost(
     val currentRoute = backStackEntry?.destination?.route
     val onTab = currentRoute in AppRoutes.TABS
     val active = activeWorkoutInfo(timer, notes) { it in finished }
+
+    if (BuildConfig.BUILD_TYPE == "releaseCheck") {
+        com.example.gymtrack.feature.updates.UpdatePrompt(onTab && active == null && loadedNotes != null)
+    }
 
     var pendingStart by remember { mutableStateOf<PendingStart?>(null) }
     // Workout whose Finish summary sheet is showing (survives rotation).

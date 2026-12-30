@@ -10,7 +10,7 @@ plugins {
 val releaseApplicationId = "app.znypr.gymtrack"
 val debugApplicationIdSuffix = ".debug"
 val releaseCheckApplicationIdSuffix = ".releasecheck"
-val releaseVersionCode = 2026070701
+val releaseVersionCode = 2026123001
 val releaseVersionName = "0.1.0"
 val releaseSigningPropertiesFile = rootProject.file("release-signing.properties")
 val releaseSigningProperties = Properties().apply {

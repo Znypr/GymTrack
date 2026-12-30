@@ -340,6 +340,8 @@ interface SetDao {
     }
 }
 
+const val NOTE_DATABASE_VERSION = 15
+
 @Database(
     entities = [
         NoteEntity::class,
@@ -357,7 +359,7 @@ interface SetDao {
         DerivedIndexStateEntity::class,
         ExerciseMuscleEntity::class,
     ],
-    version = 15,
+    version = NOTE_DATABASE_VERSION,
 )
 abstract class NoteDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao

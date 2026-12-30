@@ -153,6 +153,13 @@ private fun SettingsMain(
                     NavRow("Categories", subtitle = "Add, rename or remove categories", onClick = { onPage(SettingsPage.CATEGORIES) })
                 }
             }
+            if (com.example.gymtrack.BuildConfig.BUILD_TYPE == "releaseCheck") {
+                item {
+                    AppCard(Modifier.fillMaxWidth(), seed = 87) {
+                        com.example.gymtrack.feature.updates.UpdateSettings()
+                    }
+                }
+            }
         }
 
         if (page == SettingsPage.PREFERENCES) item {

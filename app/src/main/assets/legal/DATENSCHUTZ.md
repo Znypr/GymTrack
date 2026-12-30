@@ -9,7 +9,7 @@ Diese Erklärung gilt für die Android-App **ZnyprFit** (Paket `app.znypr.gymtra
 ## Kurzfassung
 
 - ZnyprFit funktioniert **offline**. Kein Konto, keine Werbung, keine Analyse, kein Tracking.
-- Die App hat **keine Internet-Berechtigung**. Ein von dir gewählter Dateianbieter kann Exporte online synchronisieren.
+- Die Play-Version hat **keine Internet-Berechtigung**. Die separate Testversion Release Check sucht beim Öffnen höchstens einmal täglich auf GitHub Releases nach Updates. Eine manuelle Suche ist jederzeit möglich. GitHub erhält Verbindungsdaten wie deine IP-Adresse. Trainings- und Reparaturdaten werden nicht übermittelt. Die automatische Suche lässt sich in den Einstellungen deaktivieren. Android fragt vor der Installation nach. Ein von dir gewählter Dateianbieter kann Exporte online synchronisieren.
 - Die App speichert deine Trainings lokal. Du kannst eine automatische Zusammenfassung aktivieren. Wir als Entwickler erhalten sie nicht.
 - Android kann deine Daten in **deinem eigenen Google-Konto** sichern (automatische Sicherung). Du kannst das ausschalten.
 - Du kannst Backup- und CSV-Dateien exportieren. Diese Dateien gehören dir, und du entscheidest, wohin sie gehen.

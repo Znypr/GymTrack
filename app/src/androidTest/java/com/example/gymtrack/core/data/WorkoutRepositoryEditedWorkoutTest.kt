@@ -130,6 +130,24 @@ class WorkoutRepositoryEditedWorkoutTest {
         assertEquals(false, repo.completeIfUnchanged(current.toDomainModel(), WeightUnit.KG, lastSet))
     }
 
+    @Test
+    fun reviewedCompletionPreservesNewerDraftAndOnlyRunsOnce() = runBlocking<Unit> {
+        val repo = WorkoutRepository(database)
+        val old = note("55")
+        val newer = old.copy(timestamp = START + 86_400_000)
+        repo.saveEditedWorkout(old)
+        repo.saveEditedWorkout(newer)
+        val reviewed = setOf(TargetedCompletion.fingerprint(old))
+        assertEquals(0, TargetedCompletion.apply(database, reviewed, START))
+        assertEquals(0, TargetedCompletion.apply(database, setOf(TargetedCompletion.fingerprint(note("70"))), null))
+        assertEquals(1, TargetedCompletion.apply(database, reviewed, null))
+        assertEquals(0, TargetedCompletion.apply(database, reviewed, null))
+        assertEquals(newer, database.noteDao().getById(newer.timestamp))
+        assertEquals(false, repo.isCompleted(newer.timestamp))
+        assertEquals(listOf(55f, 55f), database.setDao().getAllForBackup().map { it.weight })
+        assertEquals(mapOf(START to START + 3070_000L), repo.observeFinishTimes().first())
+    }
+
     private fun note(weight: String) = NoteEntity(
         timestamp = START,
         title = "Push",

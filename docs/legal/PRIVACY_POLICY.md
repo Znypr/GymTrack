@@ -9,7 +9,7 @@ This policy covers the Android app **ZnyprFit** (package `app.znypr.gymtrack`, f
 ## Short version
 
 - ZnyprFit works **offline**. It has no account, no ads, no analytics and no tracking.
-- The app has **no internet permission**. A file provider you select can sync an export online.
+- The Play build has **no internet permission**. The separate Release Check tester build checks GitHub Releases for updates when opened, at most daily unless you check manually. GitHub receives ordinary connection data such as your IP address. No workout or repair data is sent. Disable automatic checks in Settings. Android asks before installing a downloaded update. A file provider you select can sync an export online.
 - Workouts are stored locally. You can enable an automatic summary file. We, the developer, do not receive it.
 - Android may back up your data to **your own Google account** (Auto Backup). You can turn this off.
 - You can export backup and CSV files. Those files are yours, and you decide where they go.
