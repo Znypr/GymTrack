@@ -6,6 +6,7 @@ import com.example.gymtrack.core.util.*
 internal data class Setup(
     val title: String, val flag: ExerciseFlag, val base: String, val key: String,
     val sessions: List<PastSession>,
+    val recordedNames: Set<String> = setOf(title),
 ) {
     val label: String get() = title + if (flag == ExerciseFlag.UNILATERAL) " · L/R" else ""
     fun affinity(category: String?, slot: Int): Int {
@@ -48,21 +49,27 @@ internal class EquipmentHistoryBuilder(rows: List<SetEntity>) {
             val work = indices.mapNotNull { i ->
                 val row = stored[i]
                 if (row.setType != "WORKING" || row.reps <= 0 || parsed[i].durationSeconds != null) return@mapNotNull null
-                PastSet(row.reps, row.weight.toString().toDouble(), LoadUnit.fromLabel(row.weightUnit) ?: return@mapNotNull null, parsed[i].effort)
+                PastSet(parsed[i].firstRepSegment ?: row.reps, row.weight.toString().toDouble(), LoadUnit.fromLabel(row.weightUnit) ?: return@mapNotNull null, parsed[i].effort)
             }
             if (work.isEmpty()) return@forEachIndexed
             val side = if (first.exerciseIdentity.sideMode == ExerciseSideMode.UNILATERAL) ExerciseFlag.UNILATERAL else ExerciseFlag.BILATERAL
             val old = setups[key] ?: Setup(title, side, first.exerciseIdentity.canonicalName, key, emptyList())
             if (old.sessions.size >= 8 || old.sessions.lastOrNull()?.workoutId == note.timestamp) return@forEachIndexed
-            setups[key] = old.copy(sessions = old.sessions + PastSession(note.timestamp, work, note.categoryName, order))
+            setups[key] = old.copy(recordedNames = old.recordedNames + title, sessions = old.sessions + PastSession(note.timestamp, work, note.categoryName, order))
         }
     }
     fun build() = SuggestionHistory(emptyMap(), setups.values.toList())
 }
 
+internal fun comparableSessions(history: List<PastSession>, slot: Int): List<PastSession> {
+    val nearby = history.filter { kotlin.math.abs(it.order - slot) <= 1 }
+    return nearby.ifEmpty { history }
+}
+
 internal fun stalled(sessions: List<PastSession>): Boolean {
     val recent = sessions.take(3)
-    if (recent.size < 3) return false
+    if (recent.size < 3 || recent.distinctBy { it.workoutId }.size < 3 ||
+        recent.maxOf { it.order } - recent.minOf { it.order } > 1) return false
     val n = recent.minOf { it.sets.size }
     if (n < 2) return false
     val work = recent.map { it.sets.take(n) }
@@ -75,7 +82,7 @@ internal fun stalled(sessions: List<PastSession>): Boolean {
 /** Keep the engine's unit, outlier and warm-up checks. Only adapt a supported suggestion. */
 internal fun adaptiveSuggestion(
     sessions: List<PastSession>, today: List<TodaySet>, goal: TrainingGoal, kind: ExerciseKind,
-    rest: Int?, feedback: Effort?,
+    rest: Int?, feedback: Effort?, slot: Int? = null, measuredRest: Int? = null,
 ): ExerciseSuggestion {
     val original = SuggestionEngine.suggest(sessions, today, goal, kind, rest)
     val next = original.next ?: return original
@@ -95,6 +102,20 @@ internal fun adaptiveSuggestion(
         return explain(hold.copy(reps = if (lostReps) (basis.reps - 1).coerceAtLeast(1) else basis.reps),
             if (lostReps) "Reps dropped at the same load today. Keep the weight and allow an easier target."
             else "You marked this effort hard. Hold the load.")
+    }
+    if (slot != null && kotlin.math.abs(slot - sessions.first().order) > 1) {
+        return explain(hold, "Different exercise order today. Use the previous load as a reference without increasing it.")
+    }
+    if (rest != null && measuredRest != null && rest >= 30 && measuredRest < rest / 2) {
+        return explain(hold, "Shorter measured rest than usual. Hold the load and take your time.")
+    }
+    if (next.kind == SetSuggestionKind.PROGRESS && slot != null) {
+        val loads = sessions.flatMap { it.sets }.filter { it.unit == basis.unit && it.load > 0 }
+            .map { it.load }.distinct().sorted()
+        val supported = loads.zipWithNext().any { (lo, hi) -> kotlin.math.abs(hi - lo - next.step) < 0.001 }
+        if (!supported && next.load !in loads) {
+            return explain(hold, "No matching weight step recorded on this setup. Repeat before increasing.")
+        }
     }
     if (next.kind == SetSuggestionKind.PROGRESS && (sessions.distinctBy { it.workoutId }.size < 2 || prior.size < 2 ||
         next.step > basis.load * 0.1 || previous?.let { it.unit != basis.unit || it.load != next.load } == true)) {

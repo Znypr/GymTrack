@@ -28,6 +28,7 @@ data class ParsedSetDTO(
     val headerRelative: String? = null,
     val measuredRestSeconds: Int? = null,
     val effort: Effort? = null,
+    val firstRepSegment: Int? = null,
 )
 
 class WorkoutParser {
@@ -445,6 +446,7 @@ class WorkoutParser {
                 var weightUnit = fallbackWeightUnit
                 var reps = 0
                 var durationSeconds: Int? = null
+                var firstSegment: Int? = null
                 var rejection: ParseDiagnosticReason? = null
 
                 val timedMatcher = timedSetRegex.matcher(lineContent)
@@ -467,6 +469,7 @@ class WorkoutParser {
                     val repsMatch = findReps(lineContent)
                     if (repsMatch != null) {
                         reps = calculateReps(repsMatch.first)
+                        if ('+' in repsMatch.first) firstSegment = repsMatch.first.substringBefore('+').toIntOrNull()
                         remainder = lineContent.replaceFirst(repsMatch.second, "").trim()
                     }
 
@@ -531,6 +534,7 @@ class WorkoutParser {
                             absoluteTime = absoluteTimes.getOrNull(index)?.takeIf(String::isNotBlank),
                             headerIndex = headerIndex,
                             effort = metadata.getOrNull(index)?.effort,
+                            firstRepSegment = firstSegment,
                             headerRelative = currentRelTime,
                             headerAbsolute = currentAbsTime,
                             measuredRestSeconds = metadata.getOrNull(index)?.timing?.restMillis?.let { (it / 1000).toInt() },

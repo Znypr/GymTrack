@@ -135,6 +135,7 @@ fun NavigationHost(
         com.example.gymtrack.feature.updates.UpdatePrompt(onTab && active == null && loadedNotes != null)
     }
 
+    var continuation by remember { mutableStateOf<PendingStart?>(null) }
     var pendingStart by remember { mutableStateOf<PendingStart?>(null) }
     // Workout whose Finish summary sheet is showing (survives rotation).
     val muscleLoadSource = remember(workoutRepository) { RepositoryMuscleLoadSource(workoutRepository) }
@@ -203,9 +204,9 @@ fun NavigationHost(
     }
 
     // Recheck the wall clock on resume. No background service or per-second database traffic.
-    LaunchedEffect(backStackEntry, automatic, active, pendingStart) {
+    LaunchedEffect(backStackEntry, automatic, active, pendingStart, continuation) {
         val entry = backStackEntry ?: return@LaunchedEffect
-        if (!onTab || automatic == null || active == null || pendingStart != null) return@LaunchedEffect
+        if (!onTab || automatic == null || active == null || continuation != null || pendingStart != null) return@LaunchedEffect
         entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             kotlinx.coroutines.delay((automatic.deadline - AppClock.nowMillis()).coerceAtLeast(0L))
             completeActive(active.note, automatic.lastSet)
@@ -216,7 +217,9 @@ fun NavigationHost(
     fun requestStart(category: Category?, prefill: String = "") {
         if (loadedNotes == null || completing) return
         if (automatic != null && active != null) {
-            completeActive(active.note, automatic.lastSet) { beginWorkout(category, prefill) }
+            if (AppClock.nowMillis() < automatic.deadline) {
+                continuation = PendingStart(active.note, category, prefill)
+            } else completeActive(active.note, automatic.lastSet) { beginWorkout(category, prefill) }
             return
         }
         val activeTimestamp = timer.activeNoteTimestamp
@@ -593,6 +596,25 @@ fun NavigationHost(
                 onSelectTab = ::openTab,
             )
         }
+    }
+
+    continuation?.let { request ->
+        val running = active?.note
+        if (running != request.active || automatic == null) {
+            LaunchedEffect(request) { continuation = null }
+        } else androidx.compose.material3.AlertDialog(
+            onDismissRequest = { continuation = null },
+            title = { Text("Continue your workout?") },
+            text = { Text("Your last set was less than an hour ago or you recently resumed. Starting another workout will finish this one at its last set.") },
+            confirmButton = { TextButton(onClick = {
+                continuation = null
+                openWorkout(request.active.timestamp)
+            }) { Text("Continue") } },
+            dismissButton = { TextButton(onClick = {
+                continuation = null
+                completeActive(request.active, automatic.lastSet) { beginWorkout(request.category, request.prefill) }
+            }) { Text("Finish and start new") } },
+        )
     }
 
     pendingStart?.let { request ->

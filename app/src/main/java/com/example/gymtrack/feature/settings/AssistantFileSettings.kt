@@ -25,7 +25,7 @@ internal fun AssistantFileSettings() {
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) owner.lifecycleScope.launch { AssistantFile.connect(context, uri) }
     }
-    NavRow("Assistant summary", onClick = { open = true }, subtitle = status)
+    NavRow("Assistant summary", onClick = { open = true }, subtitle = if (status.startsWith("Off")) "Off · no automatic Drive updates" else status)
     if (!open) return
     val connected = AssistantFile.enabled(context)
     var indexed by remember(connected) { mutableStateOf(AssistantFile.indexed(context)) }

@@ -61,7 +61,7 @@ internal fun NotificationSwitch(closeMenu: (() -> Unit)? = null) {
     else DropdownMenuItem(text = { Text(label) }, onClick = ::toggle)
 }
 
-private data class ClockView(val row: Long, val anchor: Long?, val action: String, val suggestion: String?)
+private data class ClockView(val row: Long, val anchor: Long?, val action: String, val suggestion: String?, val measured: Boolean)
 
 private fun NoteEditorState.clockView(unit: LoadUnit): ClockView? {
     if (!canTimeSet) return null
@@ -70,7 +70,8 @@ private fun NoteEditorState.clockView(unit: LoadUnit): ClockView? {
     val empty = lines.last().text.value.text.isBlank()
     return ClockView(lines.last().id, timing?.endMillis ?: timing?.startMillis ?: lastSetEnd,
         when { timing == null -> "Start set"; !waiting -> "End set"; empty -> "Enter reps"; else -> "Log set" },
-        if (waiting && empty) ghostSuggestion(lines.lastIndex)?.next?.entry(unit) else null)
+        if (waiting && empty) ghostSuggestion(lines.lastIndex)?.next?.entry(unit) else null,
+        timing != null || latestSetId?.let { this.timing(it)?.endMillis } != null)
 }
 
 /** The live editor owns the action targets. A stale action cannot log against a newer row. */
@@ -117,7 +118,7 @@ internal fun SetNotification(state: NoteEditorState, timer: WorkoutTimerUi, unit
                 val title = when (view.action) {
                     "End set" -> "Set in progress"
                     "Log set", "Enter reps" -> "Rest · record your set"
-                    else -> if (view.anchor == null) "Ready for your first set" else "Rest"
+                    else -> if (view.anchor == null) "Ready for your first set" else if (view.measured) "Rest" else "Since last log"
                 }
                 val builder = NotificationCompat.Builder(context, CHANNEL)
                     .setSmallIcon(R.drawable.ic_set_clock).setContentTitle(title).setContentIntent(open)

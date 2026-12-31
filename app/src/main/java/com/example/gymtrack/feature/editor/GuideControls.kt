@@ -22,6 +22,7 @@ import com.example.gymtrack.core.ui.components.BodyMap
 import com.example.gymtrack.core.ui.theme.GymTrackTheme
 import com.example.gymtrack.feature.suggest.GoalPolicy
 import com.example.gymtrack.feature.suggest.stalled
+import com.example.gymtrack.feature.suggest.comparableSessions
 import com.example.gymtrack.core.util.Effort
 import com.example.gymtrack.core.data.ExerciseFlag
 import kotlinx.coroutines.*
@@ -51,10 +52,10 @@ internal fun GuideControls(state: NoteEditorState, model: EditorViewModel, categ
     val goal = state.trainingGoal
     val between = state.lines.lastOrNull()?.text?.value?.text.isNullOrBlank() &&
         (state.lines.size <= 1 || state.lines[state.lines.lastIndex - 1].text.value.text.isBlank())
-    val first by produceState<Movement?>(null, category, data, history, goal, live, between) {
+    val options by produceState<List<Movement>>(emptyList(), category, data, history, goal, live, between) {
         value = if (between) withContext(Dispatchers.Default) {
-            rankMovements(category, data, live, history, goal, null).firstOrNull()
-        } else null
+            rankMovements(category, data, live, history, goal, null).take(6)
+        } else emptyList()
     }
     val t = GymTrackTheme.tokens
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -63,18 +64,27 @@ internal fun GuideControls(state: NoteEditorState, model: EditorViewModel, categ
         }
         val totals = live.counts.entries.sortedByDescending { it.value }.take(3)
             .joinToString(" · ") { "${it.key.label} ${it.value.setCount()}" }
-        val suggested = first?.takeIf { between && state.canChooseMovement }
+        val canSuggest = options.isNotEmpty() && between && state.canChooseMovement
         val last = state.lines.lastIndex
         val header = state.exerciseIndexOf(last)
         val title = if (header != last && !between && state.pendingTiming == null)
             state.lines[header].text.value.text else ""
         val attachments = remember(title) { attachmentOptions(title) }
         if (attachments != null) AttachmentControl(state, header, title, attachments, Modifier.weight(1f))
-        else TextButton(onClick = {
-            if (suggested == null) open = true
-            else state.chooseMovement(suggested.name, suggested.setup?.flag ?: ExerciseFlag.BILATERAL)
-        }, modifier = Modifier.weight(1f)) {
-            Text(suggested?.let { "Use ${it.label} ›" } ?: totals.ifEmpty { "Muscle map" },
+        else if (canSuggest) key(options) {
+            val pages = rememberPagerState(pageCount = { options.size })
+            HorizontalPager(pages, Modifier.weight(1f)) { index ->
+                val suggested = options[index]
+                TextButton(onClick = {
+                    state.chooseMovement(suggested.name, suggested.setup?.flag ?: defaultMachineFlag(suggested.name))
+                }) {
+                    Text("‹ ${suggested.label} ›", maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = t.type.small, color = t.colors.ink)
+                }
+            }
+        }
+        else TextButton(onClick = { open = true }, modifier = Modifier.weight(1f)) {
+            Text(totals.ifEmpty { "Muscle map" },
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = t.type.small, color = t.colors.ink)
         }
@@ -89,6 +99,7 @@ internal fun GuideControls(state: NoteEditorState, model: EditorViewModel, categ
 private fun SetClock(state: NoteEditorState) {
     val timing = state.pendingTiming
     val anchor = timing?.endMillis ?: timing?.startMillis ?: state.lastSetEnd
+    val latest by remember(state) { derivedStateOf { state.latestSetId } }
     val seconds by produceState(0, anchor) {
         if (anchor != null) while (true) {
             value = ((AppClock.nowMillis() - anchor).coerceAtLeast(0L) / 1000).toInt()
@@ -98,7 +109,16 @@ private fun SetClock(state: NoteEditorState) {
     val t = GymTrackTheme.tokens
     val waiting = timing?.endMillis != null
     if (anchor != null) {
-        Text((if (timing == null || waiting) "Rest " else "Set ") + formatRest(seconds),
+        val label = when {
+            timing != null && !waiting -> "Set "
+            waiting -> "Rest "
+            latest?.let { state.indexOfRow(it) }?.let {
+                state.exerciseIndexOf(it) != state.exerciseIndexOf(state.lines.lastIndex)
+            } == true -> "Change "
+            latest?.let { state.timing(it)?.endMillis } == anchor -> "Rest "
+            else -> "Since log "
+        }
+        Text(label + formatRest(seconds),
             color = t.colors.inkMuted, style = t.type.small)
     }
     if (timing != null || state.canTimeSet) {
@@ -181,7 +201,7 @@ private fun GuideSheet(
     val filtered = remember(query, guide, data) {
         val searchable = if (query.isBlank()) guide else
             guide + machineCatalog.filterNot { m -> guide.any { it.name.equals(m.title, true) } }.map { data.movement(it.title) }
-        searchable.filter { item -> item.name.contains(query, true) || machineMatches(item.name, query) || item.setup?.base?.contains(query, true) == true ||
+        searchable.filter { item -> item.name.contains(query, true) || item.setup?.recordedNames?.any { it.contains(query, true) } == true || machineMatches(item.name, query) || item.setup?.base?.contains(query, true) == true ||
             item.targets?.primary?.any { it.label.contains(query, true) } == true }
     }
     LazyColumn(Modifier.fillMaxWidth().imePadding().padding(horizontal = 16.dp), state = list,
@@ -199,24 +219,24 @@ private fun GuideSheet(
             }
             Text(mapping?.let { "Primary · " + it.primary.joinToString { m -> m.label } } ?: "Muscles not mapped", style = t.type.body)
             if (!mapping?.secondary.isNullOrEmpty()) Text("Secondary · " + mapping!!.secondary.joinToString { it.label }, style = t.type.small)
-            val sessions = move.setup?.sessions ?: history.forExercise(move.name)
+            val sessions = comparableSessions(move.setup?.sessions ?: history.forExercise(move.name), live.exercises.size)
             if (move.setup != null) Text("Based on ${sessions.size} recent sessions with this setup", style = t.type.small)
             else if (sessions.isEmpty()) Text("No matching setup yet. Log your usual set to establish a baseline.", style = t.type.small)
             sessions.firstOrNull()?.sets?.firstOrNull()?.let { first ->
                 val load = if (first.load > 0) " × ${first.load.toString().removeSuffix(".0")} ${first.unit.label}" else " reps"
                 Text("Last first set · ${first.reps}$load", style = t.type.body)
             }
-            val forecast = remember(sessions, state.trainingGoal) {
+            val forecast = remember(sessions, state.trainingGoal, live.exercises.size, move.name) {
                 com.example.gymtrack.feature.suggest.adaptiveSuggestion(sessions, emptyList(), state.trainingGoal,
-                    com.example.gymtrack.feature.suggest.ExerciseKind.guess(move.name), null, null)
+                    com.example.gymtrack.feature.suggest.ExerciseKind.guess(move.name), null, null, slot = live.exercises.size)
             }
             forecast.next?.let { next ->
                 Text("First working set · " + next.label(next.unit) + " " + next.unit.label, style = t.type.body, color = t.colors.action)
-                if (!stalled(sessions)) Text(forecast.whyLines(next.unit).getOrNull(1)?.text.orEmpty(), style = t.type.small)
+                if (!stalled(sessions)) Text(forecast.coachingReason ?: forecast.whyLines(next.unit).getOrNull(1)?.text.orEmpty(), style = t.type.small)
             }
             if (stalled(sessions)) Text("No increase in total reps across three matched sessions. Try another variation below.", style = t.type.small)
             val similar = (1 until guide.size).map { (pager.currentPage + it) % guide.size }
-                .firstOrNull { index -> guide[index].targets?.primary?.any { it in mapping?.primary.orEmpty() } == true }
+                .firstOrNull { index -> !guide[index].name.equals(move.name, true) && live.exercises.none { it.equals(guide[index].name, true) } && guide[index].targets?.primary?.any { it in mapping?.primary.orEmpty() } == true }
             if (similar != null && stalled(sessions)) {
                 TextButton(onClick = { selected = null; slide(similar) }) { Text("Try ${guide[similar].label} →") }
             }
