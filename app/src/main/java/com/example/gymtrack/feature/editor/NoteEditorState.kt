@@ -104,7 +104,7 @@ private val RELATIVE_TIME_SUFFIX = Regex(""".*\(\d+'\d{2}''\)$""")
 
 /** A set row above the pill as the engine sees it; unknown parts stay null (low confidence). */
 internal fun todaySet(display: SetRowDisplay, defaultUnit: LoadUnit): TodaySet {
-    val reps = display.reps?.split('+')?.map { it.toIntOrNull() ?: return TodaySet(null, null, null) }?.sum()
+    val reps = display.reps?.substringBefore('+')?.toIntOrNull()
         ?: return TodaySet(null, null, null)
     val load = display.weight?.replace(',', '.')?.toDoubleOrNull() ?: if (display.weight == null) 0.0 else return TodaySet(null, null, null)
     return TodaySet(reps, load, LoadUnit.fromLabel(display.unit) ?: defaultUnit)
@@ -166,7 +166,10 @@ class NoteEditorState internal constructor(
         val current = pendingTiming
         val now = clock()
         if (current == null) {
-            timings[row.id] = SetTiming(now, null, lastSetEnd?.let { (now - it).coerceAtLeast(0L) })
+            val previous = lines.getOrNull(lines.lastIndex - 1)
+            val end = previous?.let { timings[it.id]?.endMillis }
+            val rest = end?.takeIf { it == lastSetEnd && !isMainRow(lines.lastIndex - 1) && it <= now }
+            timings[row.id] = SetTiming(now, null, rest?.let { now - it })
         } else if (current.endMillis == null) {
             timings[row.id] = current.copy(endMillis = maxOf(now, current.startMillis))
             if (commitFilled && row.text.value.text.isNotBlank()) {
@@ -280,7 +283,9 @@ class NoteEditorState internal constructor(
         val ex = exerciseIndexOf(index)
         val name = lines[ex].text.value.text
         if (name.isBlank()) return null
-        val sessions = suggestionHistory.matching(name, lines[ex].flag.value)
+        val slot = (0 until ex).count { isMainRow(it) && lines[it].text.value.text.isNotBlank() }
+        val sessions = com.example.gymtrack.feature.suggest.comparableSessions(
+            suggestionHistory.matching(name, lines[ex].flag.value), slot)
         if (sessions.isEmpty()) return null
         val earlierRows = (ex + 1 until index).filter { lines[it].text.value.text.isNotBlank() }
         if (earlierRows.any { lines[it].id in guardHints }) return null
@@ -288,7 +293,8 @@ class NoteEditorState internal constructor(
         val texts = earlierRows.map { lines[it].text.value.text }
         val today = texts.mapIndexed { i, text -> todaySet(setRowDisplay(text, texts.subList(0, i), settings.defaultWeightUnit), defaultUnit) }
         val usualRest = runCatching { guardrails.usualRestSeconds(name, lines[ex].flag.value) }.getOrNull()
-        return adaptiveSuggestion(sessions, today, trainingGoal, ExerciseKind.guess(name), usualRest, earlierRows.lastOrNull()?.let { efforts[lines[it].id] })
+        return adaptiveSuggestion(sessions, today, trainingGoal, ExerciseKind.guess(name), usualRest, earlierRows.lastOrNull()?.let { efforts[lines[it].id] },
+            slot, pendingTiming?.restMillis?.div(1000)?.toInt())
             .takeIf { it.next != null }
     }
 
@@ -501,6 +507,43 @@ class NoteEditorState internal constructor(
     }
 
     /** The keypad's Next key. LIVE keeps today's flow: commit + new set row, or next exercise. */
+    private var lastKeypadCommit: Long? = null
+    internal var duplicateCandidate by mutableStateOf<Long?>(null)
+        private set
+
+    internal fun dismissDuplicate() { duplicateCandidate = null }
+
+    internal fun resolveDuplicate(keep: Boolean) {
+        val candidate = duplicateCandidate ?: return
+        duplicateCandidate = null
+        if (candidate != keypadRowId || !canTimeSet) return
+        if (keep) {
+            onKeypadNext()
+            if (guardHints[candidate]?.rule == com.example.gymtrack.feature.editor.guardrail.GuardrailRule.DUPLICATE)
+                keepGuardHint(candidate)
+        } else onKeypadInput(TextFieldValue(""))
+    }
+
+    // Only intercept a fresh keypad submission. Never discard intentional backfilled sets.
+    internal fun submitKeypad() {
+        if (canTimeSet && pendingTiming == null) {
+            val i = lines.lastIndex
+            val text = lines[i].text.value.text
+            if (text.isBlank() && lastKeypadCommit?.let { clock() - it in 0L..350L } == true) return
+            val ex = exerciseIndexOf(i)
+            if (i > ex + 1 && text.isNotBlank() && lastSetEnd?.let { clock() - it in 0L..5000L } == true) {
+                val prior = (ex + 1 until i).map { lines[it].text.value.text }
+                val prev = setRowDisplay(prior.last(), prior.dropLast(1), settings.defaultWeightUnit)
+                val next = setRowDisplay(text, prior, settings.defaultWeightUnit)
+                if (prev.reps != null && prev.reps == next.reps && prev.weight == next.weight && prev.unit == next.unit) {
+                    duplicateCandidate = lines[i].id
+                    return
+                }
+            }
+        }
+        onKeypadNext()
+    }
+
     fun onKeypadNext() {
         if (finishing) return
         val index = indexOfRow(keypadRowId)
@@ -761,6 +804,7 @@ class NoteEditorState internal constructor(
         }
         row.text.value = TextFieldValue(formatted, TextRange(formatted.length))
         if (newSet) {
+            lastKeypadCommit = clock()
             lastSetEnd = now
             checkSet(index, restSeconds)
             noteSetCommit(index)

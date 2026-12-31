@@ -94,7 +94,8 @@ internal fun rankMovements(
         val affinity = item.setup?.affinity(category, live.exercises.size) ?: 0
         var score = if (name in preferred || affinity > 0) 50 else 0
         score += affinity
-        if (stalled(sessions)) score -= 15
+        if (stalled(comparableSessions(sessions, live.exercises.size))) score -= 15
+        if (muscles.isNotEmpty() && muscles.all { (live.counts[it] ?: 0f) >= 6f }) score -= 25
         if (sessions.isNotEmpty()) score += 12
         if (name.equals(current, true) && live.exercises.none { it.equals(name, true) }) score += 130
         if (live.exercises.any { done -> done.equals(name, true) || history.setups.any { setup ->

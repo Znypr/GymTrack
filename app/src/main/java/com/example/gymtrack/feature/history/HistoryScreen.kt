@@ -177,6 +177,14 @@ fun HistoryScreen(
 
     Column(modifier.fillMaxSize().screenBackground(tokens)) {
         legacyCsvImportProgress?.let { ImportProgress(it) }
+        val pair = remember(visible, selected, finishedTimestamps, rowFacts) {
+            val candidates = if (selected.isEmpty()) visible.take(2) else selected.toList()
+            candidates.sortedBy { it.timestamp }.takeIf { list ->
+                list.size == 2 && list.all { it.timestamp in finishedTimestamps } &&
+                    nearbySessions(list[0], list[1], rowFacts[list[0].timestamp]?.minutes)
+            }
+        }
+        if (pair != null) SessionReview(pair, rowFacts, onOpen)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (sections.isEmpty()) {
                 Text(

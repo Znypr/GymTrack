@@ -238,6 +238,17 @@ fun NoteEditor(
                         .fillMaxWidth()
                         .weight(1f),
                 )
+                if (state.duplicateCandidate != null) androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { state.dismissDuplicate() },
+                    title = { androidx.compose.material3.Text("Same set again?") },
+                    text = { androidx.compose.material3.Text("You logged these reps and weight within five seconds. Keep both if you’re entering earlier sets.") },
+                    confirmButton = { androidx.compose.material3.TextButton(onClick = { state.resolveDuplicate(true) }) {
+                        androidx.compose.material3.Text("Keep both")
+                    } },
+                    dismissButton = { androidx.compose.material3.TextButton(onClick = { state.resolveDuplicate(false) }) {
+                        androidx.compose.material3.Text("Clear repeat")
+                    } },
+                )
                 if (isLastNote) GuideControls(state, viewModel, shownCategoryName, settings.defaultWeightUnit)
                 EditorAccessoryBar(
                     onBack = exitEditor,

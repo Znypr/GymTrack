@@ -102,7 +102,8 @@ object SetTypeInference {
                 val current = sets[index].offsetSeconds
                 if (previous != null && current != null) {
                     val gap = current - previous
-                    if (gap in 0..MAX_REST_SECONDS) rests[index] = gap
+                    // Rapid manual entries are logging gaps. Explicit timer values take precedence downstream.
+                    if (gap in 6..MAX_REST_SECONDS) rests[index] = gap
                 }
             }
             start = end

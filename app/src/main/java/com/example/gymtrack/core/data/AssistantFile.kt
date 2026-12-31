@@ -121,6 +121,12 @@ internal object AssistantFile {
         refresh.collectLatest {
             pending.value = false
             val destination = prefs(context).getString("destination", null) ?: return@collectLatest
+            fun lastLabel(): String {
+                val lastWrite = prefs(context).getLong("lastWrite", 0L)
+                return if (lastWrite > 0) " · Last local write " +
+                    java.text.DateFormat.getDateTimeInstance().format(java.util.Date(lastWrite)) else ""
+            }
+            status.value = "Connected · preparing summary" + lastLabel()
             val uri = destination.toUri()
             val index = indexed(context)
             val snapshots = dao.observeAssistantRows().conflate().map { rows ->
@@ -136,7 +142,7 @@ internal object AssistantFile {
                 status.value = when (state) {
                     Delivery.WRITING -> "Writing summary…"
                     Delivery.RETRYING -> "Write failed · retrying"
-                    Delivery.FAILED -> "Summary pending · retry on return, changes or Refresh now"
+                    Delivery.FAILED -> "Summary pending · retry on return, changes or Refresh now" + lastLabel()
                     Delivery.WRITTEN -> "Written to provider · " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date())
                 }
             }) { text ->
@@ -147,6 +153,7 @@ internal object AssistantFile {
                     checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use {
                         it.write(text.toByteArray(Charsets.UTF_8))
                     }
+                    prefs(context).edit { putLong("lastWrite", System.currentTimeMillis()) }
                 }
             }
         }

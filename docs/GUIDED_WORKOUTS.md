@@ -68,3 +68,15 @@ The app observes committed Room changes while the activity is alive and rebuilds
 Turn off releases the write grant. Delete the file separately in Drive. Disconnect any assistant separately. The app neither configures connected assistants nor trains a model. Give an assistant access only if you accept its data handling and permissions.
 
 For device validation, check cancel, private folder selection, offline logging, reconnect, editing and deleting a finished workout, and turning off before another finish. Do not send real workout data to issue trackers.
+
+## Continuing and comparing sessions
+
+Starting another session during the automatic finish grace period prompts for Continue or Finish and start new. Continuing opens the same note. History offers Review together for the first two visible finished sessions of the same category when their estimated end-to-start gap is at most an hour. Select two older entries to review them instead. The combined view flags matching runs of at least two sets at the boundary, even under different exercise names. This is a review aid only. No workouts are merged, deleted or reclassified. Durations are shown separately.
+
+Submitting an identical untimed keypad set within five seconds asks whether to keep both. A second Next within 350 ms on the newly opened empty row is ignored. Gap means time between log actions. Set and Rest use timer measurements. Change measures time since the previous exercise while changing blocks and may include other activities. Manual gaps up to five seconds no longer count as inferred rest. Prior records are not rewritten.
+
+## Coach context
+
+Swipe between up to six suggestions beside Coach between exercises. Tap to choose one. The full Coach sheet still offers the library and substitutions. Search includes earlier spellings seen under the same recognized equipment key. The coach prefers prior sessions within one exercise position of the current slot, and avoids automatic increases for unfamiliar positions, unsupported load steps or unusually short measured rests. This is a heuristic. The coach uses the first uninterrupted segment of grouped reps while workout volume retains the total. The equipment history does not infer a person's available weights with certainty.
+
+Settings shows the current build and summary connection. Each installation owns a separate database. A local provider write cannot verify cloud upload. See [summary delivery](ASSISTANT_SUMMARY.md).

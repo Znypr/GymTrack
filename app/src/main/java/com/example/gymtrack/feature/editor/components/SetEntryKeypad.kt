@@ -278,7 +278,7 @@ internal fun EditorSetKeypad(state: NoteEditorState, modifier: Modifier = Modifi
         onPlus = { state.onKeypadKey(KeypadKey.Plus) },
         onSeconds = { state.onKeypadKey(KeypadKey.Seconds) },
         onBackspace = { state.onKeypadKey(KeypadKey.Backspace) },
-        onNext = { state.onKeypadNext() },
+        onNext = { state.submitKeypad() },
         secondsEnabled = true,
         modifier = modifier,
     )

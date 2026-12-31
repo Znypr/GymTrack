@@ -187,6 +187,10 @@ fun EditorListSection(
     ) {
         itemsIndexed(state.lines, key = { _, row -> row.id }) { index, row ->
             val info = structure.getOrNull(index) ?: return@itemsIndexed
+            // Surplus separators in old notes are structural, never editable suggestions.
+            if (info.kind == EditorRowKind.EXERCISE && index < state.lines.lastIndex &&
+                row.text.value.text.isBlank() &&
+                index != 0 && state.focusedRowId != row.id && state.pendingExerciseFocusRowId != row.id) return@itemsIndexed
             BracketRow(position = info.bracket) {
                 when (info.kind) {
                     EditorRowKind.EXERCISE -> ExerciseItem(

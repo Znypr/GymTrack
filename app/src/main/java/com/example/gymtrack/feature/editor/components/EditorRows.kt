@@ -427,12 +427,15 @@ internal fun SetRow(
                             .semantics { contentDescription = "Possible mistake" },
                     )
                 }
-                if (display.rest != null) {
+                val clockLabel = measured?.workMillis?.let { work ->
+                    "Set ${work / 1000}s" + (measured.restMillis?.let { " · Rest ${it / 1000}s" } ?: "")
+                } ?: display.rest?.let { "Gap $it" }
+                if (clockLabel != null) {
                     Text(
-                        text = display.rest,
+                        text = clockLabel,
                         style = tokens.type.small,
                         color = mutedInk(),
-                        modifier = Modifier.semantics { contentDescription = if (measured == null) "interval ${display.rest}" else "rest ${display.rest}" },
+                        modifier = Modifier.semantics { contentDescription = clockLabel },
                     )
                 }
             }

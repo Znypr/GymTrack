@@ -22,6 +22,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -146,7 +147,8 @@ private fun SettingsMain(
                 AppCard(Modifier.fillMaxWidth(), seed = 61) {
                     NavRow("Preferences", subtitle = "Weight unit, clock and theme", onClick = { onPage(SettingsPage.PREFERENCES) })
                     RowDivider(41)
-                    NavRow("Data", subtitle = "Back up, restore and assistant summary", onClick = { onPage(SettingsPage.DATA) })
+                    val export = com.example.gymtrack.core.data.AssistantFile.status.collectAsState().value
+                    NavRow("Data", subtitle = if (export.startsWith("Off")) "Backups · Assistant summary off" else "Backups · $export", onClick = { onPage(SettingsPage.DATA) })
                     RowDivider(42)
                     NavRow("Training goal", subtitle = "Weekly muscle targets", onClick = { onPage(SettingsPage.GOAL) })
                     RowDivider(43)
@@ -276,6 +278,8 @@ private fun SettingsMain(
 
         if (page == SettingsPage.MAIN) item {
             SettingsGroup("Help & feedback") {
+                Text("This copy · ${com.example.gymtrack.BuildConfig.BUILD_TYPE} · ${com.example.gymtrack.BuildConfig.VERSION_CODE}\nEach installation has its own history. Verify a backup before removing another copy.",
+                    style = tokens.type.small, color = tokens.colors.inkMuted, modifier = Modifier.padding(12.dp))
                 NavRow(
                     "Help & FAQ",
                     subtitle = "How to type sets, common questions",
