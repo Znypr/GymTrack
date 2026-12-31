@@ -278,7 +278,7 @@ private fun SettingsMain(
 
         if (page == SettingsPage.MAIN) item {
             SettingsGroup("Help & feedback") {
-                Text("This copy · ${com.example.gymtrack.BuildConfig.BUILD_TYPE} · ${com.example.gymtrack.BuildConfig.VERSION_CODE}\nEach installation has its own history. Verify a backup before removing another copy.",
+                Text("This copy · ${com.example.gymtrack.BuildConfig.VERSION_NAME}\nEach installation has its own history. Verify a backup before removing another copy.",
                     style = tokens.type.small, color = tokens.colors.inkMuted, modifier = Modifier.padding(12.dp))
                 NavRow(
                     "Help & FAQ",

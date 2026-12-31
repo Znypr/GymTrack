@@ -27,7 +27,7 @@ internal fun UpdateSettings() {
     val context = LocalContext.current
     val prefs = remember(context) { context.updatePrefs() }
     var auto by remember { mutableStateOf(prefs.getBoolean("automatic", true)) }
-    NavRow("Check for updates", subtitle = "Tester build ${BuildConfig.VERSION_CODE}", onClick = { manualCheck++ })
+    NavRow("Check for updates", subtitle = BuildConfig.VERSION_NAME, onClick = { manualCheck++ })
     NavRow("Automatic checks", subtitle = if (auto) "Daily via GitHub · Tap to turn off" else "Off · Tap to enable",
         showChevron = false, onClick = {
             auto = !auto
@@ -109,7 +109,7 @@ internal fun UpdatePrompt(canPrompt: Boolean) {
         text = { Text(when {
             progress >= 0 -> "Downloading and verifying… $progress%"
             message != null -> message.orEmpty()
-            else -> "Build ${next?.code} · ${((next?.size ?: 0) + 999999) / 1000000} MB\n\nAndroid will ask you to confirm the update. The first time, allow installs from this app. Your workout database stays in place."
+            else -> "${next?.label} · ${((next?.size ?: 0) + 999999) / 1000000} MB\n\nAndroid will ask you to confirm the update. The first time, allow installs from this app. Your workout database stays in place."
         }) },
         confirmButton = {
             if (next != null) TextButton(enabled = !busy, onClick = {

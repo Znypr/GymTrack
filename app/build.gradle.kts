@@ -10,7 +10,7 @@ plugins {
 val releaseApplicationId = "app.znypr.gymtrack"
 val debugApplicationIdSuffix = ".debug"
 val releaseCheckApplicationIdSuffix = ".releasecheck"
-val releaseVersionCode = 2026123101
+val releaseVersionCode = 2026123102
 val releaseVersionName = "0.1.0"
 val releaseSigningPropertiesFile = rootProject.file("release-signing.properties")
 val releaseSigningProperties = Properties().apply {
@@ -91,7 +91,6 @@ android {
         create("releaseCheck") {
             initWith(getByName("release"))
             applicationIdSuffix = releaseCheckApplicationIdSuffix
-            versionNameSuffix = "-releasecheck"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
         }
@@ -239,6 +238,12 @@ tasks.matching { it.name == "packageRelease" || it.name == "packageReleaseBundle
     dependsOn(requireReleaseSigning)
 }
 
+androidComponents {
+    onVariants(selector().withBuildType("releaseCheck")) { variant ->
+        variant.outputs.forEach { it.versionName.set("Test 1") }
+    }
+}
+
 dependencies {
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
@@ -258,6 +263,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended:1.6.5")
 
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

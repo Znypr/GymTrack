@@ -33,7 +33,7 @@ fun buildFeedbackEmail(
 )
 
 /** The app's version line, e.g. "0.1.0 (2026070701)". */
-fun appVersionLabel(): String = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+fun appVersionLabel(): String = if (BuildConfig.BUILD_TYPE == "releaseCheck") BuildConfig.VERSION_NAME else "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
 
 /** Opens the user's email app with [buildFeedbackEmail] for this device. */
 fun sendFeedback(context: Context) {

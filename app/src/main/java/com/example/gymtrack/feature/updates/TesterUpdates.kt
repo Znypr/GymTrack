@@ -15,7 +15,13 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
-internal data class TesterUpdate(val code: Int, val url: String, val size: Long, val sha: String)
+internal data class TesterUpdate(val code: Int, val url: String, val size: Long, val sha: String) {
+    val label: String get() {
+        val tag = url.substringBeforeLast('/').substringAfterLast('/')
+        return Regex("tester-([1-9][0-9]{0,5})").matchEntire(tag)
+            ?.let { "Test " + it.groupValues[1] } ?: "Tester update"
+    }
+}
 
 internal object TesterUpdates {
     private const val REPO = "Znypr/GymTrack"

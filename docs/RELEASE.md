@@ -55,7 +55,7 @@ Play's limit is 2100000000, so `YYYYMMDDNN` works until 2099. An upload that rea
 
 Release builds must never use the debug signing configuration.
 
-The repository must not contain local release credentials or signing files. If local release signing is needed, keep the local properties file and keystore outside Git. Without signing material, release packaging fails with a clear message unless unsigned output is requested explicitly (see "Signed App Bundle" below); release compile, lint and unit-test tasks still run. The debug-signed `releaseCheck` build type is a separate app ID and is never uploaded.
+The repository must not contain local release credentials or signing files. If local release signing is needed, keep the local properties file and keystore outside Git. Without signing material, release packaging fails with a clear message unless unsigned output is requested explicitly (see "Signed App Bundle" below); release compile, lint and unit-test tasks still run. The debug-signed `releaseCheck` build type has a separate app ID. Never submit it to Play. Only the explicitly approved tester prerelease described below may be distributed.
 
 ## Signed App Bundle (AAB) for Google Play
 
@@ -77,7 +77,7 @@ Where the upload key comes from, in order:
 If neither is complete, `bundleRelease` and `assembleRelease` stop at the `requireReleaseSigning` task with an error that says what is missing. Compiling, linting and unit-testing the release variant still work without a key. Two deliberate ways around the stop:
 
 - `-Pgymtrack.allowUnsignedRelease=true` builds an **unsigned** AAB/APK with a warning. CI uses it before the secrets exist. Play rejects unsigned uploads.
-- The `releaseCheck` build type (`assembleReleaseCheck`) is the release build with identical R8 settings, signed with the local debug key and installed as `app.znypr.gymtrack.releasecheck`, so it sits beside the real app and never touches its data. Use it to smoke-test the minified build on a device. Never upload it.
+- The `releaseCheck` build type (`assembleReleaseCheck`) is the release build with identical R8 settings, signed with the local debug key and installed as `app.znypr.gymtrack.releasecheck`, so it sits beside the real app and never touches its data. Use it to smoke-test the minified build on a device. Keep it local except for the approved tester channel below.
 
 ### In-app updates for local testers
 
@@ -85,7 +85,7 @@ The Release Check package alone requests internet and package-install permission
 
 Publishing remains a separate decision. Keep all tester packages local until explicitly approved. The personal repair package contains reviewed fingerprints and must stay private. A clean build must exclude `assets/reviewed-workouts.txt`. Do not distribute a debug-signed package as a production release.
 
-The updater recognises assets named `ZnyprFit-releaseCheck-<versionCode>.apk` on a published release or prerelease, with a SHA-256 digest and size in the release metadata. Use a simple tag such as `tester-123`. The app checks the digest and requires its own package, a higher version code and the same signing certificate. Keep the original signing key safe. Android handles confirmation. If the signature differs, stop and investigate before changing the installation.
+The updater recognises assets named `ZnyprFit-releaseCheck-<versionCode>.apk` on a published release or prerelease, with a SHA-256 digest and size in the release metadata. Use the public Znypr/GymTrack repository. Number the tester tag, release title and Release Check version name together, starting with `tester-1` and `Test 1`. Increment this sequence independently of the strictly increasing internal Android version code. The latter remains in the filename. A draft cannot be discovered. The app checks the digest and requires its own package, a higher version code and the same signing certificate. Keep the original signing key safe. Android handles confirmation. If the signature differs, stop and investigate before changing the installation.
 
 Test a full update on a spare device before wider distribution. Cover cancellation, denied installation access, offline use, a changed signature, a corrupt download and two consecutive launches. Compare the number of workouts, the newest draft and user preferences. The Play package has a separate identity and needs its own distribution channel.
 

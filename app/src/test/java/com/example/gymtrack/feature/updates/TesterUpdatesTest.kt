@@ -17,6 +17,15 @@ class TesterUpdatesTest {
         assertNull(TesterUpdates.candidate("app-debug.apk", link, 100, hash, 1))
     }
 
+    @Test fun publishedTesterFeedUsesTagForDisplayAndCodeForEligibility() {
+        val url = link.replace("/test-123/", "/tester-24/")
+        val feed = """[{"draft":false,"prerelease":true,"assets":[{"name":"$name","browser_download_url":"$url","size":100,"digest":"$hash"}]}]"""
+        assertEquals("Test 24", TesterUpdates.latest(feed, 122)?.label)
+        assertNull(TesterUpdates.latest(feed, 123))
+        assertNull(TesterUpdates.latest(feed.replace("false", "true"), 122))
+        assertEquals("Tester update", TesterUpdates.latest(feed.replace("tester-24", "other"), 122)?.label)
+    }
+
     @Test fun rejectsMissingIntegrityDataOrExcessiveSize() {
         assertNull(TesterUpdates.candidate(name, link, 1, "", 1))
         assertNull(TesterUpdates.candidate(name, link, 0, hash, 1))
