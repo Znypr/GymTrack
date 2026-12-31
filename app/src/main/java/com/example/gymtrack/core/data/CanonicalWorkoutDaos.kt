@@ -7,25 +7,34 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
-data class BackupRevision(val stamp: Long, val changed: Long)
-
-@Dao
-interface CanonicalWorkoutDao {
-    /** Match History and Stats for older finished workouts with derived sets. Omit raw notes. */
-    @Query("""
-        SELECT w.started_at AS startMs, w.ended_at AS endMs, c.name AS category,
+private const val SUMMARY_COMPLETE = """status = 'COMPLETED'
+              OR EXISTS (SELECT 1 FROM sets WHERE sets.workoutId = workouts.legacy_timestamp)"""
+private const val SUMMARY_ROWS = """
+        SELECT w.id AS workoutId, w.started_at AS startMs, w.ended_at AS endMs, c.name AS category,
                we.position AS position, e.canonical_name AS exercise,
                s.repetitions AS reps, s.weight AS weight, s.weight_unit AS unit,
                s.duration_seconds AS seconds, s.performed_at_offset_seconds AS `offset`
-        FROM (SELECT * FROM workouts WHERE status = 'COMPLETED'
-              OR EXISTS (SELECT 1 FROM sets WHERE sets.workoutId = workouts.legacy_timestamp)
+        FROM (SELECT * FROM workouts WHERE $SUMMARY_COMPLETE
               ORDER BY started_at DESC, id LIMIT 90) AS w
         LEFT JOIN categories c ON c.id = w.category_id
         LEFT JOIN workout_exercises we ON we.workout_id = w.id
         LEFT JOIN canonical_exercises e ON e.id = we.exercise_id
         LEFT JOIN workout_sets s ON s.workout_exercise_id = we.id
         ORDER BY w.started_at DESC, w.id, we.position, s.position
-    """)
+    """
+
+data class BackupRevision(val stamp: Long, val changed: Long)
+
+@Dao
+interface CanonicalWorkoutDao {
+    /** Match History and Stats for older finished workouts with derived sets. Omit raw notes. */
+    @Query(SUMMARY_ROWS)
+    suspend fun summaryRows(): List<AssistantRow>
+
+    @Query("SELECT id FROM workouts WHERE " + SUMMARY_COMPLETE + " ORDER BY id")
+    suspend fun completedSummaryIds(): List<String>
+
+    @Query(SUMMARY_ROWS)
     fun observeAssistantRows(): Flow<List<AssistantRow>>
 
     @Query("""SELECT legacy_timestamp AS stamp, updated_at AS changed FROM workouts

@@ -47,6 +47,11 @@ class MainActivity : ComponentActivity() {
         withContext(Dispatchers.Main) { Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show() }
     }
 
+    override fun onResume() {
+        super.onResume()
+        com.example.gymtrack.core.data.AssistantFile.resumeIfFailed()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -66,7 +71,7 @@ class MainActivity : ComponentActivity() {
         )
         settingsSession.start()
         lifecycleScope.launch(Dispatchers.IO) {
-            com.example.gymtrack.core.data.AssistantFile.observe(applicationContext, db.canonicalWorkoutDao())
+            com.example.gymtrack.core.data.AssistantFile.observe(applicationContext, db)
         }
 
         lifecycleScope.launch(Dispatchers.IO) {

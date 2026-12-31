@@ -6,6 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -27,11 +28,23 @@ internal fun AssistantFileSettings() {
     NavRow("Assistant summary", onClick = { open = true }, subtitle = status)
     if (!open) return
     val connected = AssistantFile.enabled(context)
+    var indexed by remember(connected) { mutableStateOf(AssistantFile.indexed(context)) }
     AlertDialog(
         onDismissRequest = { open = false },
         title = { Text("Automatic workout summary") },
         text = {
-            Text("Choose a private Google Drive folder in the Android file picker. The app rewrites one new text file with your latest 90 finished workouts when it opens and when history changes. This includes older sessions counted as finished in History.\n\nIncludes dates, times, categories, exercise names, set counts and top sets. Excludes free-text notes and backups. Anyone with file access can read it. Connect your assistant to Drive separately.\n\nDrive handles uploads. Check the file in Drive. Turning off updates leaves the file there.\n\n$status", modifier = Modifier.verticalScroll(rememberScrollState()))
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("Choose a private Google Drive folder in the Android file picker. The app rewrites one new text file with your latest 90 finished workouts when it opens and when history changes. This includes older sessions counted as finished in History.\n\nIncludes dates, times, categories, exercise names, set counts and top sets. Excludes free-text notes and backups. Anyone with file access can read it. Connect your assistant to Drive separately.\n\nDrive handles uploads. Check the file in Drive. Turning off updates leaves the file there.\n\n$status")
+                if (connected) {
+                    Text("Optional v2 adds stable IDs for all finished workouts and revision codes for the latest 90. Older exercise details stay private. Use only with a compatible reader.")
+                    TextButton(onClick = {
+                        owner.lifecycleScope.launch {
+                            AssistantFile.setIndexed(context, !indexed)
+                            indexed = AssistantFile.indexed(context)
+                        }
+                    }) { Text(if (indexed) "Switch to original format" else "Enable v2 history index") }
+                }
+            }
         },
         confirmButton = {
             TextButton(onClick = {
