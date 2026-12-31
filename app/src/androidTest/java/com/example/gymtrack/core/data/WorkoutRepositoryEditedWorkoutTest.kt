@@ -96,9 +96,14 @@ class WorkoutRepositoryEditedWorkoutTest {
         assertEquals(0, rows.first().size)
         repository.saveCompletedWorkout(note("50"))
         assertEquals(listOf(50.0, 50.0), rows.first().map { it.weight })
+        val dao = database.canonicalWorkoutDao()
+        val id = dao.completedSummaryIds().single()
+        assertEquals(listOf(id), dao.summaryRows().map { it.workoutId }.distinct())
         repository.saveEditedWorkout(note("55"))
         assertEquals(listOf(55.0, 55.0), rows.first().map { it.weight })
+        assertEquals(listOf(id), dao.completedSummaryIds())
         repository.deleteWorkout(note("55"))
+        assertEquals(emptyList<String>(), dao.completedSummaryIds())
         assertEquals(0, rows.first().size)
     }
 
